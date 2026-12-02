@@ -12,11 +12,6 @@
 .gallery-page .gallery-head h1 { margin: 1.4rem 0 1.8rem; }
 .gallery-page .gallery-head .page-head__lead { max-width: 78rem; font-size: 1.8rem; line-height: 1.7; }
 .gallery-head__script { position: absolute; right: 0; bottom: 0; font: 400 4.6rem/1.2 'Caveat', cursive; color: var(--c-orange-text); transform: rotate(-5deg); }
-.gallery-share { padding: 3rem 0; border-bottom: 1px solid #e9e4da; background: #fff; }
-.gallery-share .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; font-size: 1.3rem; }
-.gallery-share .chip-link { color: #4a4b4e; }
-.gallery-copy { border: 0; background: transparent; font: inherit; padding: .7rem 0; color: var(--c-orange-text); cursor: pointer; text-decoration: underline; text-underline-offset: .4rem; }
-.gallery-share__status { color: var(--c-orange-text); }
 .gallery-archive { background: #faf9f6; }
 .gallery-archive .section__head { align-items: flex-end; }
 .gallery-full-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.8rem; }
@@ -52,7 +47,6 @@
   .gallery-head__script { display: none; }
   .gallery-full-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
   .gallery-end { font-size: 1.9rem; }
-  .gallery-share .wrap, .gallery-share .chip-link { font-size: 1.8rem; }
   .photo-viewer__toolbar { gap: 12px; padding: 12px; }
   .photo-viewer__stage { padding: 8px; }
   .photo-viewer__controls { gap: 12px; }
@@ -61,3 +55,12 @@
 @media (prefers-reduced-motion: reduce) {
   .gallery-page *, .gallery-page *::before, .gallery-page *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+.gallery-page :is(#video-reports, #winner-articles) { scroll-margin-top: calc(var(--gallery-header-h, var(--header-h)) + 2rem); }
+.gallery-media-nav { border-bottom: 1px solid #e9e4da; background: #fff; }
+.gallery-media-nav .wrap { display: flex; gap: 2rem 3rem; flex-wrap: wrap; padding-top: 2rem; padding-bottom: 2rem; }
+.gallery-media-nav a { font-size: 1.4rem; color: var(--c-orange-text); }
+.gallery-pending { background: #fff; }
+.gallery-pending--alt { background: #faf8f3; }
+.gallery-pending h2 { margin: 2rem 0; }
+.gallery-pending p:not(.eyebrow) { padding: 2rem 2.5rem; border-left: 3px solid #d8b15c; background: #fcfaf5; font-size: 1.5rem; line-height: 1.8; color: var(--c-gray-text); }
+@media (max-width: 720px) { .gallery-media-nav a, .gallery-pending p:not(.eyebrow) { font-size: 1.9rem; } }

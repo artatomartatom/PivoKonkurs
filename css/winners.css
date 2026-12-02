@@ -47,11 +47,6 @@
 .winners-video__cover:hover .winners-video__play { background: #f6c35a; }
 .winners-video h4 { font-size: 1.5rem; line-height: 1.5; margin: 1.5rem 0 .6rem; }
 .winners-video > p { font-size: 1.1rem; line-height: 1.6; color: var(--c-gray-text); }
-.winners-share { padding: 3rem 0; border-bottom: 1px solid #e9e4da; background: #fff; }
-.winners-share .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; font-size: 1.3rem; }
-.winners-share .chip-link { color: #4a4b4e; }
-.winners-copy { border: 0; background: transparent; font: inherit; padding: .7rem 0; color: var(--c-orange-text); cursor: pointer; text-decoration: underline; text-underline-offset: .4rem; }
-.winners-share__status { color: var(--c-orange-text); }
 .winners-dialog { width: min(60rem, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow: auto; border: 1px solid #e0cfa9; padding: 4rem; border-radius: 1.2rem; color: var(--c-dark); background: #fffcf6; box-shadow: 0 2rem 8rem #0004; }
 .winners-dialog::backdrop { background: #17191dcc; backdrop-filter: blur(5px); }
 .winners-dialog__close { position: absolute; right: 1.5rem; top: 1.5rem; border: 0; border-radius: 50%; width: 44px; height: 44px; background: #f0e3c9; font: inherit; font-size: 30px; color: #3b3529; cursor: pointer; }
@@ -85,7 +80,6 @@
   .winners-video h4 { font-size: 2rem; }
   .winners-video > p { font-size: 1.6rem; }
   .winners-video__badge { font-size: 1.4rem; }
-  .winners-share .wrap, .winners-share .chip-link { font-size: 1.8rem; }
   .winners-dialog > p:not(.eyebrow), .winners-dialog > a { font-size: 2rem; }
   .winners-dialog .eyebrow { margin-top: 5rem; }
 }

@@ -52,7 +52,6 @@
   var errorsList = form.querySelector('[data-errors-list]');
   var sampleStatus = form.querySelector('[data-sample-status]');
   var success = document.querySelector('[data-registration-success]');
-  var numberFormat = new Intl.NumberFormat('ru-RU');
 
   function updateSamples() {
     var rows = samples.querySelectorAll('[data-sample]');
@@ -62,8 +61,6 @@
       remove.disabled = rows.length === 1;
       remove.setAttribute('aria-label', 'Удалить образец ' + (index + 1));
     });
-    document.querySelector('[data-sample-count]').textContent = rows.length;
-    document.querySelector('[data-sample-total]').textContent = numberFormat.format(rows.length * 25000) + ' ₽';
   }
   form.querySelector('[data-add-sample]').addEventListener('click', function () {
     var key = nextKey++;
@@ -84,9 +81,6 @@
     if (attempted) validateForm();
     sampleStatus.textContent = 'Образец удалён. Всего образцов: ' + samples.children.length;
     focusAndScroll(nextRow.querySelector('input'));
-  });
-  document.getElementById('entry-inn').addEventListener('input', function (event) {
-    event.target.value = event.target.value.replace(/\D/g, '').slice(0, 12);
   });
 
   // Локальная маска без автоподстановки на focus, чтобы вставка полного
@@ -113,7 +107,7 @@
         field.tagName === 'SELECT' ? 'Выберите значение из списка.' : 'Заполните это поле.';
     }
     if (!value) return '';
-    if (field.name === 'inn' && !/^(?:\d{10}|\d{12})$/.test(value)) return 'Введите ИНН из 10 или 12 цифр.';
+    if (field.type === 'file' && field.files.length && !/\.(jpe?g|png|gif|pdf|docx?|txt|zip|xls)$/i.test(field.files[0].name)) return 'Допустимые форматы: jpg, png, gif, pdf, doc, docx, txt, zip, xls.';
     if (field.id === 'entry-phone' && !/^7\d{10}$/.test(value.replace(/\D/g, ''))) return 'Введите российский номер полностью: +7 и 10 цифр.';
     if (field.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return 'Введите корректный e-mail, например name@company.ru.';
     if (field.hasAttribute('data-alcohol') && (!/^\d{1,3}(?:\.\d{1,2})?$/.test(value) || Number(value) > 100)) {
@@ -211,17 +205,4 @@
     if (previousFocus) previousFocus.focus({ preventScroll: true });
   });
 
-  var pageUrl = window.location.href.split('#')[0];
-  var text = 'Регистрация на конкурс РОСГЛАВПИВО® — Главное Пиво России';
-  document.querySelector('[data-share-telegram]').href = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(text);
-  document.querySelector('[data-share-vk]').href = 'https://vk.com/share.php?url=' + encodeURIComponent(pageUrl) + '&title=' + encodeURIComponent(text);
-  document.querySelector('[data-registration-copy]').addEventListener('click', function () {
-    var status = document.querySelector('[data-share-status]');
-    if (!navigator.clipboard || !window.isSecureContext) { status.textContent = 'Скопируйте адрес из строки браузера.'; return; }
-    navigator.clipboard.writeText(pageUrl).then(function () {
-      status.textContent = 'Ссылка скопирована';
-    }, function () {
-      status.textContent = 'Не удалось скопировать. Используйте адресную строку браузера.';
-    });
-  });
 })();

@@ -16,7 +16,7 @@ test('правовые документы: три позиции PDF, общая
   await expect(page.locator('.page-head__lead')).toHaveText('Документы, регулирующие работу сайта.');
   await expect(page.locator('.legal-document h2')).toHaveText(names);
   await expect(page.locator('.legal-document')).toHaveCount(3);
-  await expect(page.locator('.legal-document__text p')).toHaveText(names.map(() => 'PDF · Файл пока не опубликован'));
+  await expect(page.locator('.legal-document__text p')).toHaveText(['PDF · Документ организатора', 'PDF · Файл пока не опубликован', 'PDF · Файл пока не опубликован']);
   await expect(page.locator('.legal-list')).not.toContainText(/\d+\s*КБ/);
   await expect(page.locator('.cta')).toHaveCount(0);
   await expect(page.locator('.footer__nav a[aria-current="page"]')).toHaveText('Правовые документы');
@@ -33,7 +33,7 @@ test('правовые документы: все состояния откры�
   page.on('download', d => downloads.push(d.suggestedFilename()));
   await page.goto('/legal.html');
   await expect(page.locator('.legal-notice')).toContainText('PDF-файлы пока не опубликованы');
-  for (const name of names) {
+  for (const name of names.slice(1)) {
     const opener = page.getByRole('button', { name: 'Открыть: ' + name, exact: true });
     await expect(page.getByRole('button', { name: 'Скачать: ' + name + ' — файл пока не опубликован', exact: true })).toBeDisabled();
     await opener.click();
@@ -89,6 +89,6 @@ test('правовые документы: отсутствие файлов в�
   await page.goto('http://127.0.0.1:3000/legal.html');
   await expect(page.locator('.legal-document')).toHaveCount(3);
   await expect(page.locator('.legal-notice')).toBeVisible();
-  await expect(page.locator('.legal-document__actions button:disabled')).toHaveCount(3);
+  await expect(page.locator('.legal-document__actions button:disabled')).toHaveCount(2);
   await context.close();
 });

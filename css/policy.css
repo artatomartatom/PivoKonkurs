@@ -18,9 +18,6 @@
 .policy-share__status { color: var(--c-orange-text); }
 .policy-page .policy-head h1 { max-width: 100rem; font-size: 7.2rem; line-height: 1.1; }
 .policy-document { background: #fff; }
-.policy-draft { padding: 2.4rem 3rem; border: 1px solid #e3c98f; border-left: 4px solid #b48327; border-radius: .7rem; background: #fffbf1; margin-bottom: 5rem; }
-.policy-draft strong { font-size: 1.5rem; color: #785217; }
-.policy-draft p { font-size: 1.3rem; line-height: 1.8; margin-top: .8rem; color: #66625b; }
 .policy-layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.9fr); gap: 7rem; align-items: start; }
 .policy-toc { position: sticky; top: calc(var(--policy-header-h, var(--header-h)) + 2rem); background: #faf8f3; border: 1px solid #e9e1d2; border-radius: .8rem; padding: 2.5rem; }
 .policy-toc h2 { font-size: 3.4rem; margin-bottom: 1.7rem; }
@@ -49,8 +46,7 @@
   .policy-page .policy-head h1 { font-size: 5.8rem; }
   .policy-page .policy-head .page-head__lead { font-size: 2rem; }
   .policy-layout { grid-template-columns: 1fr; }
-  .policy-draft strong { font-size: 2rem; }
-  .policy-draft p, .policy-toc a { font-size: 1.9rem; }
+   .policy-toc a { font-size: 1.9rem; }
   .policy-toc a { padding: .6rem 0; }
   .policy-chapter h2 { font-size: 3.8rem; }
   .policy-chapter p { font-size: 2rem; line-height: 1.85; }
@@ -71,9 +67,7 @@
   .policy-page .policy-head .page-head__lead { font-size: 10pt; }
   .policy-page .policy-document { padding: 0; }
   .policy-layout { display: block; }
-  .policy-draft { margin: 0 0 20pt; padding: 10pt; break-inside: avoid; }
-  .policy-draft strong { font-size: 11pt; }
-  .policy-draft p, .policy-chapter p { font-size: 10pt; line-height: 1.6; }
+   .policy-chapter p { font-size: 10pt; line-height: 1.6; }
   .policy-chapter h2 { font-size: 15pt; margin-bottom: 9pt; break-after: avoid; }
   .policy-chapter + .policy-chapter { margin-top: 16pt; padding-top: 12pt; }
   .policy-chapter p { orphans: 3; widows: 3; }
@@ -82,3 +76,9 @@
   .policy-document { overflow: visible; }
   .policy-toc { max-height: calc(100dvh - var(--policy-header-h, var(--header-h)) - 4rem); overflow: auto; }
 }
+.policy-source { background: #faf8f3; border-left: 3px solid #d8b15c; padding: 2rem; margin-bottom: 4rem; font-size: 1.4rem; line-height: 1.8; }
+.policy-source a { color: var(--c-orange-text); text-decoration: underline; }
+.policy-cookie-note { margin: 5rem 0 0; padding: 3rem; background: #faf8f3; border-radius: .8rem; scroll-margin-top: calc(var(--policy-header-h, var(--header-h)) + 2rem); }
+.policy-cookie-note h2 { font-size: 3.5rem; margin-bottom: 2rem; }
+.policy-cookie-note p { font-size: 1.5rem; line-height: 1.9; overflow-wrap: anywhere; }
+@media (max-width: 720px) { .policy-source, .policy-cookie-note p { font-size: 1.9rem; } }

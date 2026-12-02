@@ -61,10 +61,7 @@ test('окно материала, Escape, возврат фокуса и отс
   await expect(dialog).not.toBeVisible();
   await expect(open).toBeFocused();
   await expect(page.locator('.about-media-card').first().getByRole('button', { name: 'Скачать ↓' })).toBeDisabled();
-  await page.locator('[data-about-material="Видео с дегустации"]').click();
-  await expect(dialog.getByRole('heading')).toHaveText('Видео с дегустации');
-  await dialog.getByRole('button', { name: 'Закрыть' }).click();
-  await expect(dialog).not.toBeVisible();
+  await expect(page.locator('.ratk-banner')).toHaveAttribute('href', 'https://fsrar.gov.ru/konkurs_glavnoe_pivo_rossii_2027');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {

@@ -38,12 +38,10 @@
 .about-org p { font-size: 1.2rem; line-height: 1.7; color: var(--c-gray-text); margin-top: .7rem; }
 .about-org--partner { margin-top: 1rem; padding: 2rem; border: 1px solid #d8c7a4; border-radius: .8rem; background: #fffdf8; }
 .about-protocol { display: flex; align-items: start; gap: 1.4rem; margin-top: 2.5rem; padding-top: 2.5rem; border-top: 1px solid #e0d9cb; }
-.about-protocol > img { width: 3rem; height: auto; }
-.about-protocol p { font-size: 1.25rem; line-height: 1.7; margin-bottom: .8rem; }
 .about-text-btn { border: 0; background: transparent; font: inherit; font-size: 1.2rem; padding: .7rem 0; margin-right: 1.8rem; color: var(--c-orange-text); cursor: pointer; text-decoration: underline; text-underline-offset: .4rem; }
 .about-text-btn:hover { color: #66430c; }
 .about-text-btn:disabled { cursor: not-allowed; color: #76736d; text-decoration: none; }
-.about-protocol small, .about-media-card small { display: block; color: var(--c-gray-text); font-size: 1.05rem; margin-top: .5rem; }
+ .about-media-card small { display: block; color: var(--c-gray-text); font-size: 1.05rem; margin-top: .5rem; }
 .about-media { padding-top: 1rem; background: #fff; }
 .about-media .section__head { margin-bottom: 3rem; }
 .about-media__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem; }
@@ -63,7 +61,6 @@
 .about-goals { background: #fff; }
 .about-goals__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
 .about-goal { padding: 2.6rem 2.4rem; border: 1px solid #e7e0d2; border-radius: 1rem; background: linear-gradient(145deg, #fffcf4, #fff 60%); }
-.about-goal__num { font: 500 4.5rem/1 'Alumni Sans', sans-serif; color: #b48732; }
 .about-goal h3 { font-size: 1.65rem; line-height: 1.5; margin: 2.5rem 0 1.5rem; }
 .about-goal p { font-size: 1.3rem; line-height: 1.8; color: var(--c-gray-text); }
 .about-tasks { background: #f7f6f3; }
@@ -71,16 +68,11 @@
 .about-tasks__intro h2 { margin: 2rem 0; }
 .about-tasks__intro p:not(.eyebrow) { font-size: 1.5rem; line-height: 1.8; max-width: 38rem; }
 .about-tasks__intro img { margin-top: 3rem; width: 100%; height: auto; aspect-ratio: 16/9; object-fit: cover; border-radius: 1rem; }
-.about-task-list { counter-reset: task; list-style: none; padding: 0; margin: 0; }
-.about-task-list li { counter-increment: task; position: relative; padding: 2.8rem 0 2.8rem 5.5rem; border-bottom: 1px solid #dcd6c9; }
+.about-task-list { list-style: none; padding: 0; margin: 0; }
+.about-task-list li { position: relative; padding: 2.8rem 0; border-bottom: 1px solid #dcd6c9; }
 .about-task-list li:first-child { border-top: 1px solid #dcd6c9; }
-.about-task-list li::before { content: '0' counter(task); position: absolute; left: 0; top: 2.8rem; color: var(--c-orange-text); font: 500 3rem/1 'Alumni Sans', sans-serif; }
 .about-task-list h3 { font-size: 1.7rem; line-height: 1.5; }
 .about-task-list p { margin-top: 1rem; font-size: 1.35rem; line-height: 1.8; color: var(--c-gray-text); }
-.about-share { padding: 3rem 0; border-bottom: 1px solid #e9e4da; background: #fff; }
-.about-share .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 1.5rem; font-size: 1.3rem; }
-.about-share .chip-link { color: #4a4b4e; }
-.about-share__status { color: var(--c-orange-text); }
 .about-dialog { width: min(60rem, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow: auto; border: 1px solid #e0cfa9; padding: 4rem; border-radius: 1.2rem; color: var(--c-dark); background: #fffcf6; box-shadow: 0 2rem 8rem #0004; }
 .about-dialog::backdrop { background: #17191dcc; backdrop-filter: blur(5px); }
 .about-dialog__close { position: absolute; right: 1.5rem; top: 1.5rem; border: 0; border-radius: 50%; width: 4rem; height: 4rem; background: #f0e3c9; font: inherit; font-size: 2.7rem; color: #3b3529; cursor: pointer; }
@@ -114,9 +106,8 @@
   .about-media-card h3 { font-size: 2.6rem; min-height: 0; }
   .about-media-card p { font-size: 1.8rem; min-height: 0; }
   .about-media-card__body { padding: 3rem; }
-  .about-protocol p, .about-text-btn, .about-share .wrap { font-size: 1.8rem; }
-  .about-protocol small, .about-media-card small { font-size: 1.5rem; }
-  .about-share .chip-link { font-size: 1.8rem; }
+   .about-text-btn { font-size: 1.8rem; }
+   .about-media-card small { font-size: 1.5rem; }
   .about-dialog { padding: 4rem; }
   .about-dialog > p:not(.eyebrow), .about-dialog > a { font-size: 2rem; }
   .about-dialog__close { width: 44px; height: 44px; font-size: 30px; }

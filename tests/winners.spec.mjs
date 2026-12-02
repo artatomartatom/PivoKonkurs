@@ -20,7 +20,7 @@ test('победители: годы строго по PDF, только про�
   await expect(page.locator('h1')).toHaveText('Победители');
   await expect(page.locator('.winners-season')).toHaveCount(9);
   await expect(page.locator('.winners-season__year h3')).toHaveText(years.map(String));
-  await expect(page.locator('.winners-protocol h4')).toHaveText(years.map(year => 'Протокол итогов конкурса ' + year));
+  await expect(page.locator('.winners-protocol h4')).toHaveText(['IX', 'VIII', 'VII', 'VI', 'V', 'IV', 'III', 'II', 'I'].map(n => 'Протокол ' + n + ' заседания жюри конкурса'));
   await expect(page.locator('.winners-video')).toHaveCount(4);
   await expect(page.locator('#season-2026 .winners-season__story p')).toHaveCount(2);
   await expect(page.locator('#season-2025 .winners-season__story p')).toHaveCount(4);
@@ -49,7 +49,7 @@ test('победители: протокол каждого сезона отк�
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading')).toHaveText('Протокол итогов конкурса ' + year);
+    await expect(dialog.getByRole('heading')).toHaveText('Протокол ' + ['IX', 'VIII', 'VII', 'VI', 'V', 'IV', 'III', 'II', 'I'][years.indexOf(year)] + ' заседания жюри конкурса');
     await expect(dialog).toContainText('Файл протокола пока не опубликован');
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
@@ -108,8 +108,6 @@ test('победители: короткий маршрут, прямые яко
   await page.goto('/winners#season-2025');
   await expect(page.locator('#season-2025')).toBeFocused();
   await expect(page.locator('#year-2025')).toBeInViewport();
-  const telegram = new URL(await page.locator('[data-share-telegram]').getAttribute('href'));
-  expect(telegram.searchParams.get('url')).toBe('http://127.0.0.1:3000/winners');
-  expect(telegram.searchParams.get('text')).toContain('Победители');
+  await expect(page.locator('[data-share-telegram]')).toHaveCount(0);
   await expect(page.locator('.seo__facts')).toContainText('50+ стилей пива');
 });

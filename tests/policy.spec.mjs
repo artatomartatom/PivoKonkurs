@@ -4,10 +4,10 @@ test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('rgp_cookie_ok', '1'));
 });
-const ids = ['general', 'purposes', 'grounds', 'data', 'processing', 'cookie', 'rights', 'contacts'];
-const titles = ['Общие положения', 'Цели обработки персональных данных', 'Правовые основания обработки', 'Объём и категории обрабатываемых данных', 'Порядок и условия обработки', 'Использование файлов cookie', 'Права субъектов персональных данных', 'Контактная информация'];
+const ids = ['general', 'definitions', 'operator-rights', 'subject-rights', 'data', 'principles', 'purposes', 'grounds', 'conditions', 'processing', 'operations', 'transfer', 'confidentiality'];
+const titles = ['Общие положения', 'Понятия, используемые в политике', 'Права и обязанности оператора', 'Права и обязанности субъектов персональных данных', 'Перечень персональных данных пользователя, которые обрабатывает оператор', 'Принципы обработки персональных данных', 'Цели обработки персональных данных', 'Правовые основания обработки персональных данных', 'Условия обработки персональных данных', 'Порядок сбора, хранения, передачи и других видов обработки персональных данных', 'Перечень действий, производимых оператором с персональными данными пользователей', 'Трансграничная передача персональных данных', 'Конфиденциальность персональных данных'];
 
-test('политика: восемь разделов PDF, полный текст, честный проект и локальные ресурсы', async ({ page }) => {
+test('политика: 13 разделов PDF, полный текст организатора и локальные ресурсы', async ({ page }) => {
   const errors = [], missing = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.status() >= 400 && r.url().startsWith('http://127.0.0.1:3000')) missing.push(r.url()); });
@@ -16,17 +16,12 @@ test('политика: восемь разделов PDF, полный текс
   await expect(page.locator('h1')).toHaveText('Политика обработки персональных данных');
   await expect(page.locator('.policy-chapter h2')).toHaveText(titles.map((t, i) => `${i + 1}. ${t}`));
   await expect(page.locator('.policy-toc a')).toHaveText(titles.map((t, i) => `${i + 1}. ${t}`));
-  await expect(page.locator('.policy-draft')).toContainText('не является утверждённой политикой');
-  await expect(page.locator('#general')).toContainText('подтвердить и внести полное наименование оператора');
-  await expect(page.locator('#data')).toContainText('не отправляет их на сервер');
-  await expect(page.locator('#cookie')).toContainText('rgp_deadline_closed_v1');
-  await expect(page.locator('#grounds')).toContainText('оформляется отдельно');
-  await expect(page.locator('#processing')).toContainText('не подтверждены');
-  await expect(page.locator('#rights')).toContainText('Роскомнадзор');
-  await expect(page.locator('#contacts')).toContainText('Дата вступления в силу не установлена');
-  for (const chapter of await page.locator('.policy-chapter').all()) {
-    expect((await chapter.innerText()).length).toBeGreaterThan(500);
-  }
+  await expect(page.locator('.policy-draft')).toHaveCount(0);
+  await expect(page.locator('#general')).toContainText('ОГРН 1117600000022, ИНН 7608015236');
+  await expect(page.locator('#general')).toContainText('Трудовая');
+  await expect(page.locator('#processing')).toContainText('info@barley-malt.ru');
+  await expect(page.locator('#cookie')).toContainText('sessionStorage');
+  await expect(page.locator('#confidentiality')).toContainText('Назарова');
   expect(await page.locator('a[href^="#"]').evaluateAll(links => links.filter(l => !document.getElementById(l.hash.slice(1))).map(l => l.hash))).toEqual([]);
   for (const image of await page.locator('img').all()) await image.evaluate(i => { i.loading = 'eager'; });
   await page.waitForFunction(() => [...document.images].every(i => i.complete));
@@ -34,7 +29,7 @@ test('политика: восемь разделов PDF, полный текс
   expect(errors).toEqual([]); expect(missing).toEqual([]);
 });
 
-test('политика: оглавление ведёт ко всем восьми пунктам и передаёт фокус', async ({ page }) => {
+test('политика: оглавление ведёт ко всем 13 пунктам и передаёт фокус', async ({ page }) => {
   await page.goto('/policy.html');
   for (const id of ids) {
     await page.locator(`.policy-toc a[href="#${id}"]`).click();
@@ -47,18 +42,18 @@ test('политика: оглавление ведёт ко всем восьм
   }
 });
 
-test('политика: реальный PDF проекта открывается и скачивается', async ({ page, request }) => {
+test('политика: исходный PDF клиента открывается и скачивается', async ({ page, request }) => {
   await page.goto('/policy.html');
-  const response = await request.get('/assets/docs/personal-data-policy-draft.pdf');
+  const response = await request.get('/assets/docs/policy.pdf');
   expect(response.ok()).toBeTruthy();
   expect(response.headers()['content-type']).toBe('application/pdf');
   expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
-  await expect(page.getByRole('link', { name: 'Открыть проект PDF ↗' })).toHaveAttribute('target', '_blank');
+  await expect(page.getByRole('link', { name: 'Открыть PDF ↗' })).toHaveAttribute('target', '_blank');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('link', { name: 'Скачать проект PDF ↓' }).click(),
+    page.getByRole('link', { name: 'Скачать PDF ↓' }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe('personal-data-policy-draft.pdf');
+  expect(download.suggestedFilename()).toBe('policy.pdf');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {
@@ -94,10 +89,10 @@ test('политика: весь текст, оглавление и PDF дос�
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:3000/policy.html');
-  await expect(page.locator('.policy-chapter')).toHaveCount(8);
-  await page.locator('.policy-toc a[href="#cookie"]').click();
-  await expect(page).toHaveURL(/#cookie$/);
-  await expect(page.locator('#title-cookie')).toBeInViewport();
-  await expect(page.getByRole('link', { name: 'Скачать проект PDF ↓' })).toHaveAttribute('download', '');
+  await expect(page.locator('.policy-chapter')).toHaveCount(13);
+  await page.locator('.policy-toc a[href="#general"]').click();
+  await expect(page).toHaveURL(/#general$/);
+  await expect(page.locator('#title-general')).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Скачать PDF ↓' })).toHaveAttribute('download', '');
   await context.close();
 });
