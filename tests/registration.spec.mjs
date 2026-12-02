@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 async function fillValid(page) {
   await page.locator('#entry-company').fill('Тестовая пивоварня');
-  await page.locator('#entry-inn').fill('7707083893');
+  await page.locator('#entry-edo').fill('Диадок / test-id');
   await page.locator('#entry-name').fill('Иванов Иван Иванович');
   await page.locator('#entry-phone').fill('89991234567');
   await page.locator('#entry-email').fill('test@example.test');
@@ -58,7 +58,7 @@ test('регистрация: все стили в списке, включая 
   await expect(page.locator('.registration-fieldset__note')).toContainText('50+ стилей пива');
 });
 
-test('регистрация: добавление, удаление, уникальные поля и расчёт без текущей скидки', async ({ page }) => {
+test('регистрация: добавление, удаление, уникальные поля и фиксированный сбор за образец', async ({ page }) => {
   await page.goto('/registration.html');
   const add = page.locator('[data-add-sample]');
   await expect(page.locator('[data-remove-sample]')).toBeDisabled();
@@ -67,20 +67,20 @@ test('регистрация: добавление, удаление, уника
   await expect(page.locator('#sample-2-name')).toBeFocused();
   await page.locator('#sample-2-name').fill('Второй образец');
   await add.click();
-  await expect(page.locator('[data-sample-count]')).toHaveText('3');
-  await expect(page.locator('[data-sample-total]')).toHaveText('75 000 ₽');
+  await expect(page.locator('[data-sample]')).toHaveCount(3);
+  await expect(page.locator('.registration-total')).toHaveText('25 000 рублей');
   await page.locator('[data-sample-key="2"] [data-remove-sample]').click();
   await expect(page.locator('[data-sample]')).toHaveCount(2);
   await expect(page.locator('[data-sample-number]')).toHaveText(['1', '2']);
   await expect(page.locator('#sample-1-name')).toHaveValue('Первый образец');
-  await expect(page.locator('[data-sample-total]')).toHaveText('50 000 ₽');
+  await expect(page.locator('.registration-total')).toHaveText('25 000 рублей');
   await add.click();
   await expect(page.locator('#sample-4-name')).toBeFocused();
   expect(await page.locator('#entryForm [id]').evaluateAll(elements => new Set(elements.map(element => element.id)).size === elements.length)).toBeTruthy();
   await page.locator('[data-sample-key="4"] [data-remove-sample]').click();
   await page.locator('[data-sample-key="3"] [data-remove-sample]').click();
   await expect(page.locator('[data-remove-sample]')).toBeDisabled();
-  await expect(page.locator('[data-sample-total]')).toHaveText('25 000 ₽');
+  await expect(page.locator('.registration-total')).toHaveText('25 000 рублей');
 });
 
 test('регистрация: обязательные поля, фокус и ошибки', async ({ page }) => {
@@ -97,16 +97,16 @@ test('регистрация: обязательные поля, фокус и �
   await expect(page.locator('#entry-email')).toBeFocused();
 });
 
-test('регистрация: проверка ИНН, e-mail, телефона и десятичного алкоголя', async ({ page }) => {
+test('регистрация: проверка ЭДО, e-mail, телефона и десятичного алкоголя', async ({ page }) => {
   await page.goto('/registration.html');
   await fillValid(page);
   await expect(page.locator('#entry-phone')).toHaveValue('+7 (999) 123-45-67');
-  await page.locator('#entry-inn').fill('12345');
+  await page.locator('#entry-edo').fill('');
   await page.locator('#entry-email').fill('bad-email');
   await page.locator('#entry-phone').fill('7999');
   await page.locator('#sample-1-alcohol').fill('4,3');
   await page.locator('[data-submit-registration]').click();
-  await expect(page.locator('#error-inn')).toContainText('10 или 12 цифр');
+  await expect(page.locator('#error-edo')).toContainText('Заполните это поле');
   await expect(page.locator('#error-email')).toContainText('корректный e-mail');
   await expect(page.locator('#error-phone')).toContainText('номер полностью');
   await expect(page.locator('#error-sample-1-alcohol')).toContainText('через точку');

@@ -53,7 +53,8 @@
     var next = slider.querySelector('[data-next]');
     var index = 0;
     var timer = null;
-    var AUTOPLAY = 15000;
+    var AUTOPLAY = 30000;
+    var manuallyPaused = false;
 
     slides.forEach(function (_, i) {
       var b = document.createElement('button');
@@ -74,9 +75,9 @@
       slider.setAttribute('data-active', index);
     }
     function go(i) { index = (i + slides.length) % slides.length; render(); }
-    function start() { if (reduceMotion) return; stop(); timer = setInterval(function () { go(index + 1); }, AUTOPLAY); }
+    function start() { if (reduceMotion || manuallyPaused) return; stop(); timer = setInterval(function () { go(index + 1); }, AUTOPLAY); }
     function stop() { if (timer) clearInterval(timer); timer = null; }
-    function restart() { stop(); start(); }
+    function restart() { manuallyPaused = true; stop(); }
 
     if (prev) prev.addEventListener('click', function () { go(index - 1); restart(); });
     if (next) next.addEventListener('click', function () { go(index + 1); restart(); });
@@ -105,7 +106,8 @@
     }, { passive: true });
 
     /* клавиатура */
-    document.addEventListener('keydown', function (e) {
+    slider.addEventListener('keydown', function (e) {
+      if (e.target.matches('input, select, textarea')) return;
       if (e.key === 'ArrowLeft') { go(index - 1); restart(); }
       if (e.key === 'ArrowRight') { go(index + 1); restart(); }
     });
@@ -125,20 +127,6 @@
       var box = document.querySelector('[data-countdown]');
       if (box) box.textContent = 'Приём заявок открыт';
     }
-  }
-
-  /* ---------- 4. Категории пива ---------- */
-  var catSelect = document.querySelector('[data-cat-select]');
-  if (catSelect) {
-    var showPanel = function (id) {
-      [].forEach.call(document.querySelectorAll('[data-panel]'), function (p) {
-        p.classList.toggle('is-active', p.getAttribute('data-panel') === id);
-      });
-    };
-    catSelect.addEventListener('change', function () {
-      showPanel(catSelect.value);
-    });
-    showPanel(catSelect.value);
   }
 
   /* ---------- 5. Появление блоков при скролле ---------- */
@@ -184,28 +172,6 @@
       try { localStorage.setItem('rgp_cookie_ok', '1'); } catch (err) {}
     });
   }
-
-  /* ---------- 8. Модалка видео ---------- */
-  var modal = document.querySelector('[data-modal]');
-  var modalCaption = document.querySelector('[data-modal-caption]');
-  var modalClose = document.querySelector('[data-modal-close]');
-  function openModal(title) {
-    if (!modal) return;
-    if (modalCaption && title) modalCaption.textContent = title;
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-  }
-  function closeModal() {
-    if (!modal) return;
-    modal.hidden = true;
-    document.body.style.overflow = '';
-  }
-  [].forEach.call(document.querySelectorAll('[data-video]'), function (btn) {
-    btn.addEventListener('click', function () { openModal(btn.getAttribute('data-video')); });
-  });
-  if (modalClose) modalClose.addEventListener('click', closeModal);
-  if (modal) modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
 
   /* ---------- 9. Маска телефона + отправка формы ---------- */
   var phone = document.querySelector('input[name="phone"]');
@@ -397,7 +363,7 @@
 /* ---------------------------------------------------------------
    Всплывающее окно с обратным отсчётом до закрытия регистрации
    - показываем один раз на сессию/пока не закрыто
-   - если закрыть крестиком — сохраняем в localStorage и больше не мешаем
+   - если закрыть крестиком — сохраняем в sessionStorage до конца сессии вкладки
    - если просто закрыть сайт — при новом визите покажется снова
 ---------------------------------------------------------------- */
 function initDeadlinePopup() {
@@ -420,11 +386,11 @@ function initDeadlinePopup() {
   function close() {
     pop.classList.remove('is-open');
     pop.setAttribute('aria-hidden', 'true');
-    try { localStorage.setItem(KEY, '1'); } catch (e) {}
+    try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
   }
 
   var closed = false;
-  try { closed = localStorage.getItem(KEY) === '1'; } catch (e) {}
+  try { closed = sessionStorage.getItem(KEY) === '1'; } catch (e) {}
 
   if (!closed) {
     setTimeout(function () {

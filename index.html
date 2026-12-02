@@ -11,6 +11,7 @@
   <script src="js/include.js"></script>
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true" focusable="false"><symbol id="i-dl" viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" d="M8 2v8m0 0 3-3m-3 3L5 7M3 13h10"/></symbol></svg>
 
 <!-- ============ HEADER ============ -->
 <header id="header.html"></header>
@@ -23,7 +24,7 @@
     <div class="hero__bg" style="background-image:url('assets/img/bg-hero.jpg')"></div>
 
     <div class="wrap hero__wrap">
-      <div class="hero__slider" data-slider>
+      <div class="hero__slider" data-slider tabindex="0" role="region" aria-label="Слайды конкурса">
         <div class="hero__track" data-track>
 
           <!-- slide 1 -->
@@ -816,7 +817,6 @@
 
       <div class="commission">
         <div class="commission__col">
-          <span class="commission__num">01</span>
           <h3 class="commission__title">Конкурсная комиссия</h3>
           <p>Состоит из представителей Организаторов Конкурса и утверждает Положение о Конкурсе, Регламент работы Экспертного жюри и его состав, сроки приёма заявок, порядок доставки образцов и порядок подведения итогов, перечень стилей пива, а также иные регламентирующие документы.</p>
           <p>Состав Конкурсной комиссии утверждается решением Координационного совета при Росалкогольтабакконтроле. В состав могут быть включены представители экспертных, научных, общественных и коммерческих организаций.</p>
@@ -837,7 +837,6 @@
         </div>
 
         <div class="commission__col">
-          <span class="commission__num">02</span>
           <h3 class="commission__title">Координационный совет</h3>
           <p>Координационный совет при Росалкогольтабакконтроле — высший орган управления конкурсом.</p>
           <ul class="check-list">
@@ -845,13 +844,7 @@
             <li>Выносит решение об определении итогов проведения Конкурса</li>
           </ul>
 
-          <button class="video" type="button" data-video="Дегустация конкурса РОСГЛАВПИВО® — репортаж">
-            <span class="video__bg" style="background-image:url('assets/img/foto-9.jpg')"></span>
-            <span class="video__play" aria-hidden="true"></span>
-            <span class="video__txt">Видео с дегустации</span>
-            <span class="video__time">Репортаж · 3:40</span>
-          </button>
-          <p class="video__note">Как проходит слепая дегустация и работа комиссий — короткий репортаж с прошлого сезона.</p>
+          <a class="ratk-banner" href="https://fsrar.gov.ru/konkurs_glavnoe_pivo_rossii_2027" target="_blank" rel="noopener"><img src="assets/img/org-ratk.svg" alt="Росалкогольтабакконтроль" loading="lazy"><span>Конкурс «Главное Пиво России 2027»<small>На сайте Росалкогольтабакконтроля ↗</small></span></a>
         </div>
       </div>
     </div>
@@ -1169,16 +1162,6 @@
               </select>
               <span class="field__label">Тема обращения</span>
             </label>
-            <label class="field field--select">
-              <select name="samples">
-                <option>1 образец</option>
-                <option>2 образца</option>
-                <option>3–5 образцов</option>
-                <option>Более 5 образцов</option>
-                <option>Пока не определились</option>
-              </select>
-              <span class="field__label">Количество образцов</span>
-            </label>
           </div>
 
           <div class="form__group">
@@ -1271,18 +1254,6 @@
 <div class="cookie" data-cookie hidden>
   <p>Используем файлы cookie для оптимизации услуг и взаимодействия. Продолжая использование сайта, вы соглашаетесь с <a href="policy.html#cookie">политикой cookie</a>.</p>
   <button class="btn btn--primary btn--sm" type="button" data-cookie-ok><span class="btn__bg"><span class="btn__txt">Принять</span></span></button>
-</div>
-
-<!-- video modal -->
-<div class="modal" data-modal hidden>
-  <div class="modal__box">
-    <button class="modal__close" type="button" data-modal-close aria-label="Закрыть"></button>
-    <div class="modal__video">
-      <img src="assets/img/foto-9.jpg" alt="">
-      <span class="modal__play" aria-hidden="true"></span>
-      <p class="modal__caption" data-modal-caption>Видео</p>
-    </div>
-  </div>
 </div>
 
 <!-- ============ ЛАЙТБОКС ГАЛЕРЕИ ============ -->

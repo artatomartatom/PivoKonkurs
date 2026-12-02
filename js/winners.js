@@ -62,17 +62,4 @@
     if (previousFocus) previousFocus.focus({ preventScroll: true });
   });
 
-  var pageUrl = window.location.href.split('#')[0];
-  var text = 'Победители конкурса РОСГЛАВПИВО® — Главное Пиво России';
-  document.querySelector('[data-share-telegram]').href = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(text);
-  document.querySelector('[data-share-vk]').href = 'https://vk.com/share.php?url=' + encodeURIComponent(pageUrl) + '&title=' + encodeURIComponent(text);
-  document.querySelector('[data-winners-copy]').addEventListener('click', function () {
-    var status = document.querySelector('[data-share-status]');
-    if (!navigator.clipboard || !window.isSecureContext) { status.textContent = 'Скопируйте адрес из строки браузера.'; return; }
-    navigator.clipboard.writeText(pageUrl).then(function () {
-      status.textContent = 'Ссылка скопирована';
-    }, function () {
-      status.textContent = 'Не удалось скопировать. Используйте адресную строку браузера.';
-    });
-  });
 })();

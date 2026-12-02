@@ -104,9 +104,7 @@ test('награды: мобильное меню, внутренние якор
   const rect = await page.locator('#categories').boundingBox();
   const header = await page.locator('#siteHeader').boundingBox();
   expect(rect.y).toBeGreaterThanOrEqual(header.height);
-  const tg = new URL(await page.locator('[data-share-telegram]').getAttribute('href'));
-  expect(tg.searchParams.get('url')).toBe('http://127.0.0.1:3000/awards.html');
-  expect(tg.searchParams.get('text')).toContain('Награды');
+  await expect(page.locator('[data-share-telegram]')).toHaveCount(0);
   await page.locator('#registration-form .btn').click();
   await expect(page).toHaveURL(/registration\.html#registration-form$/);
   await expect(page.locator('#registration-form')).toBeFocused();

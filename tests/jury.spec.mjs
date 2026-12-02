@@ -47,7 +47,7 @@ test('жюри: переходы ко всем профилям, URL и фоку
     await expect(page).toHaveURL(new RegExp('#member-' + id + '$'));
     await expect(target).toBeFocused();
     await expect(target.locator('h2')).toBeInViewport();
-    await target.getByRole('link', { name: '↑ К составу жюри' }).click();
+    await target.getByRole('link', { name: '↑ К руководству' }).click();
     await expect(page).toHaveURL(/#jury-list$/);
     await expect(page.locator('#jury-list')).toBeFocused();
   }
@@ -97,8 +97,6 @@ test('жюри: короткий маршрут, ссылки регистрац
   await page.goto('/jury');
   await expect(page.locator('h1')).toHaveText('Экспертное жюри');
   await expect(page.locator('#registration-form .btn')).toHaveAttribute('href', 'registration.html#registration-form');
-  const telegram = new URL(await page.locator('[data-share-telegram]').getAttribute('href'));
-  expect(telegram.searchParams.get('url')).toBe('http://127.0.0.1:3000/jury');
-  expect(telegram.searchParams.get('text')).toContain('Экспертное жюри');
+  await expect(page.locator('[data-share-telegram]')).toHaveCount(0);
   await expect(page.locator('.jury-head__facts')).toContainText('50+ стилей пива');
 });
