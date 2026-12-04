@@ -7,6 +7,9 @@ test.beforeEach(async ({ page }) => {
 
 async function fillValid(page) {
   await page.locator('#entry-company').fill('Тестовая пивоварня');
+  await page.locator('#entry-address').fill('Москва, ул. Примерная, 1');
+  await page.locator('#entry-requisites').setInputFiles({ name: 'requisites.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
+  await page.locator('#entry-source').selectOption({ label: 'Иное' });
   await page.locator('#entry-edo').fill('Диадок / test-id');
   await page.locator('#entry-name').fill('Иванов Иван Иванович');
   await page.locator('#entry-phone').fill('89991234567');

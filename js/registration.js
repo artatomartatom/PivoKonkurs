@@ -102,6 +102,7 @@
 
   function validationMessage(field) {
     var value = field.value.trim();
+    if (field.type === 'file' && field.required && !field.files.length) return 'Выберите файл реквизитов предприятия.';
     if (field.required && ((field.type === 'checkbox' && !field.checked) || !value)) {
       return field.type === 'checkbox' ? 'Необходимо подтвердить согласие.' :
         field.tagName === 'SELECT' ? 'Выберите значение из списка.' : 'Заполните это поле.';
