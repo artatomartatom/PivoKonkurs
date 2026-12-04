@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {
-  test(`новые правки: компактная документация и цветные карточки ${width}px`, async ({ page }) => {
+  test(`новые правки: компактная документация и золотистые карточки ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/about.html');
     await page.evaluate(() => document.fonts.ready);
@@ -19,7 +19,9 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     expect(text.width).toBeLessThanOrEqual(rect.width + 1);
     await expect(button).toHaveAttribute('href', 'faq.html#materials');
     const backgrounds = await page.locator('.about-goal').evaluateAll(cards => cards.map(card => getComputedStyle(card).backgroundImage));
-    expect(new Set(backgrounds).size).toBe(4);
+    expect(backgrounds).toHaveLength(4);
+    expect(new Set(backgrounds).size).toBe(1);
+    expect(backgrounds[0]).toContain('rgb(249, 232, 184)');
     for (const background of backgrounds) expect(background).toContain('linear-gradient');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
@@ -43,4 +45,37 @@ test('новые правки: только четыре поля компани
   await page.keyboard.type('Диадок / test-id');
   await page.keyboard.press('Tab');
   await expect(page.locator('#entry-requisites')).toBeFocused();
+});
+
+test('регистрация: звёздочки, пояснение и обязательность адреса, реквизитов и источника', async ({ page }) => {
+  await page.goto('/registration.html');
+  await expect(page.locator('#registration-form .section__sub')).toContainText('* — обязательные поля для заполнения');
+  for (const name of ['address', 'requisites', 'source']) {
+    await expect(page.locator(`label[for="entry-${name}"]`)).toContainText('*');
+    await expect(page.locator(`#entry-${name}`)).toHaveAttribute('required', '');
+    await expect(page.locator(`#entry-${name}`)).toHaveAttribute('aria-describedby', `error-${name}`);
+  }
+  await page.locator('[data-submit-registration]').click();
+  await expect(page.locator('#error-address')).toHaveText('Заполните это поле.');
+  await expect(page.locator('#error-requisites')).toHaveText('Выберите файл реквизитов предприятия.');
+  await expect(page.locator('#error-source')).toHaveText('Выберите значение из списка.');
+  for (const name of ['address', 'requisites', 'source']) {
+    await expect(page.locator(`[data-errors-list] a[href="#entry-${name}"]`)).toBeVisible();
+    await expect(page.locator(`#entry-${name}`)).toHaveAttribute('aria-invalid', 'true');
+  }
+  await page.locator('[data-errors-list] a[href="#entry-source"]').click();
+  await expect(page.locator('#entry-source')).toBeFocused();
+  await page.locator('#entry-source').selectOption({ label: 'Иное' });
+  await page.locator('#entry-address').fill('Москва, ул. Примерная, 1');
+  await page.locator('#entry-requisites').setInputFiles({ name: 'requisites.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-test') });
+  for (const name of ['address', 'requisites', 'source']) {
+    await expect(page.locator(`#error-${name}`)).toBeHidden();
+    await expect(page.locator(`#entry-${name}`)).not.toHaveAttribute('aria-invalid');
+  }
+  await page.locator('#entry-requisites').setInputFiles([]);
+  await expect(page.locator('#error-requisites')).toBeVisible();
+  await page.locator('#entry-source').selectOption('');
+  await expect(page.locator('#error-source')).toBeVisible();
+  await page.locator('#entry-address').fill('   ');
+  await expect(page.locator('#error-address')).toBeVisible();
 });
