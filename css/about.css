@@ -38,6 +38,10 @@
 .about-org p { font-size: 1.2rem; line-height: 1.7; color: var(--c-gray-text); margin-top: .7rem; }
 .about-org--partner { margin-top: 1rem; padding: 2rem; border: 1px solid #d8c7a4; border-radius: .8rem; background: #fffdf8; }
 .about-protocol { display: flex; align-items: start; gap: 1.4rem; margin-top: 2.5rem; padding-top: 2.5rem; border-top: 1px solid #e0d9cb; }
+.about-protocol .btn { width: 100%; min-width: 0; flex-shrink: 1; }
+.about-protocol .btn__bg { min-width: 0; }
+.about-protocol .btn__txt { padding: 1.6rem 1.4rem; font-size: 1.25rem; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+
 .about-text-btn { border: 0; background: transparent; font: inherit; font-size: 1.2rem; padding: .7rem 0; margin-right: 1.8rem; color: var(--c-orange-text); cursor: pointer; text-decoration: underline; text-underline-offset: .4rem; }
 .about-text-btn:hover { color: #66430c; }
 .about-text-btn:disabled { cursor: not-allowed; color: #76736d; text-decoration: none; }
@@ -60,8 +64,11 @@
 .about-page .section--categories { background: #faf9f6; }
 .about-goals { background: #fff; }
 .about-goals__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
-.about-goal { padding: 2.6rem 2.4rem; border: 1px solid #e7e0d2; border-radius: 1rem; background: linear-gradient(145deg, #fffcf4, #fff 60%); }
-.about-goal h3 { font-size: 1.65rem; line-height: 1.5; margin: 2.5rem 0 1.5rem; }
+.about-goal { padding: 2.6rem 2.4rem; border: 1px solid #e2c97e; border-top: 4px solid #d6a532; border-radius: 1rem; background: linear-gradient(145deg, #f9e8b8, #fff7e4); }
+.about-goal:nth-child(2) { border-color: #c5d2b6; border-top-color: #8d9f6d; background: linear-gradient(145deg, #e5ecd8, #f6f8ef); }
+.about-goal:nth-child(3) { border-color: #d5c7ab; border-top-color: #b59864; background: linear-gradient(145deg, #eee1c9, #fbf6ec); }
+.about-goal:nth-child(4) { border-color: #e2c1a0; border-top-color: #cc925c; background: linear-gradient(145deg, #f6dcc0, #fff3e6); }
+.about-goal h3 { font-size: 1.65rem; line-height: 1.5; margin: 0 0 1.5rem; }
 .about-goal p { font-size: 1.3rem; line-height: 1.8; color: var(--c-gray-text); }
 .about-tasks { background: #f7f6f3; }
 .about-tasks__grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8rem; }
@@ -100,6 +107,7 @@
   .about-protocol { margin-top: 0; }
   .about-intro__copy > p:not(.eyebrow), .about-intro__copy > .about-intro__lead { font-size: 2rem; line-height: 1.75; }
   .about-nav a, .about-head__facts { font-size: 1.6rem; }
+  .about-protocol .btn__txt { font-size: 1.8rem; }
   .about-org h3, .about-goal h3, .about-task-list h3 { font-size: 2.1rem; }
   .about-org p, .about-goal p, .about-task-list p, .about-tasks__intro p:not(.eyebrow) { font-size: 1.8rem; }
   .about-org__role, .about-media-card__num { font-size: 1.4rem; }
