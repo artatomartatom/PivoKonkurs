@@ -23,6 +23,12 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     expect(new Set(backgrounds).size).toBe(1);
     expect(backgrounds[0]).toContain('rgb(249, 232, 184)');
     for (const background of backgrounds) expect(background).toContain('linear-gradient');
+    for (const card of await page.locator('.about-goal').all()) {
+      await expect(card.locator('h3')).toHaveCSS('color', 'rgb(41, 42, 45)');
+      await expect(card.locator('h3')).toHaveCSS('font-weight', '700');
+      await expect(card.locator('p')).toHaveCSS('color', 'rgb(65, 66, 71)');
+      await expect(card.locator('p')).toHaveCSS('font-weight', '500');
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
 }

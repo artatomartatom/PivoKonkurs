@@ -65,8 +65,8 @@
 .about-goals { background: #fff; }
 .about-goals__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
 .about-goal { padding: 2.6rem 2.4rem; border: 1px solid #e2c97e; border-top: 4px solid #d6a532; border-radius: 1rem; background: linear-gradient(145deg, #f9e8b8, #fff7e4); }
-.about-goal h3 { font-size: 1.65rem; line-height: 1.5; margin: 0 0 1.5rem; }
-.about-goal p { font-size: 1.3rem; line-height: 1.8; color: var(--c-gray-text); }
+.about-goal h3 { font-size: 1.65rem; line-height: 1.5; margin: 0 0 1.5rem; color: #292a2d; font-weight: 700; }
+.about-goal p { font-size: 1.3rem; line-height: 1.8; color: #414247; font-weight: 500; }
 .about-tasks { background: #f7f6f3; }
 .about-tasks__grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 8rem; }
 .about-tasks__intro h2 { margin: 2rem 0; }
