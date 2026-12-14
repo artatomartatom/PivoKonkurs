@@ -21,7 +21,7 @@ test('жюри: пять профилей, полные биографии и д
   await expect(page.locator('.jury-directory__item')).toHaveCount(5);
   await expect(page.locator('.expert-profile')).toHaveCount(5);
   await expect(page.locator('.expert-portrait__image > img')).toHaveCount(5);
-  await expect(page.locator('.expert-timeline > div')).toHaveCount(36);
+  await expect(page.locator('.expert-timeline > div')).toHaveCount(35);
   await expect(page.locator('#member-aleshin')).toContainText('«За отличную службу в МВД»');
   await expect(page.locator('#member-danilovtseva')).toContainText('Кандидат технических наук (1980)');
   await expect(page.locator('#member-rudnev')).toContainText('«Российский государственный университет правосудия»');
@@ -58,9 +58,9 @@ test('жюри: пустая позиция и заглушка профиля �
   await expect(page.locator('a[href="#member-consumer-choice"]')).toHaveCount(0);
   await expect(page.locator('#member-consumer-choice')).toHaveCount(0);
   await expect(page.getByText('Имя будет опубликовано', { exact: false })).toHaveCount(0);
-  await expect(page.locator('.expert-portrait__number')).toHaveText([
-    '01 / 05', '02 / 05', '03 / 05', '04 / 05', '05 / 05',
-  ]);
+  await expect(page.locator('.expert-portrait__number')).toHaveCount(0);
+  await expect(page.locator('#member-mordovin')).not.toContainText('Служим России — служим закону');
+  await expect(page.locator('#member-mordovin')).toContainText('Золотая медаль «За вклад в развитие агропромышленного комплекса России»');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {
