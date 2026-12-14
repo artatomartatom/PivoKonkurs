@@ -8,10 +8,12 @@
   var header = document.getElementById('siteHeader');
   function syncHeaderHeight() {
     if (!header) return;
-    document.documentElement.style.setProperty('--header-h', header.offsetHeight / 10 + 'rem');
+    document.documentElement.style.setProperty('--header-h', header.offsetHeight + 'px');
   }
   syncHeaderHeight();
   window.addEventListener('resize', syncHeaderHeight);
+  if (header && 'ResizeObserver' in window) new ResizeObserver(syncHeaderHeight).observe(header);
+  if (document.fonts) document.fonts.ready.then(syncHeaderHeight);
 
   var lastY = window.pageYOffset;
   window.addEventListener('scroll', function () {
