@@ -6,7 +6,7 @@
 .legal-skip { position: fixed; left: 2rem; top: -12rem; z-index: 1000; padding: 1.5rem 2rem; background: #fff; border: 2px solid var(--c-gold); }
 .legal-skip:focus { top: 1rem; }
 .legal-page .legal-head { padding: calc(var(--legal-header-h, var(--header-h)) + 4.4rem) 0 6rem; background: radial-gradient(ellipse at 85% 60%, #f3e4bf99, transparent 50%), #fcfaf5; }
-.legal-page .legal-head::after { background-image: url('../assets/img/medal-clean.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .11; }
+.legal-page .legal-head::after { background-image: url('../assets/img/medal-slide.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .32; }
 .legal-head .wrap { position: relative; }
 .legal-head__eyebrow { margin-top: 3.6rem; }
 .legal-page .legal-head h1 { margin: 1.4rem 0 1.8rem; }
@@ -44,7 +44,7 @@
 }
 @media (max-width: 720px) {
   .legal-page .legal-head { padding-top: calc(var(--legal-header-h, var(--header-h)) + 3rem); }
-  .legal-page .legal-head::after { right: -4rem; opacity: .06; }
+  .legal-page .legal-head::after { right: -4rem; opacity: .18; }
   .legal-page .legal-head .page-head__lead { font-size: 2rem; }
   .legal-notice { font-size: 1.8rem; }
   .legal-document h2 { font-size: 2.1rem; }

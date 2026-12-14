@@ -6,7 +6,7 @@
 .faq-skip { position: fixed; left: 2rem; top: -12rem; z-index: 1000; padding: 1.5rem 2rem; background: #fff; border: 2px solid var(--c-gold); }
 .faq-skip:focus { top: 1rem; }
 .faq-page .faq-head { padding: calc(var(--faq-header-h, var(--header-h)) + 4.4rem) 0 6rem; background: radial-gradient(ellipse at 85% 60%, #f3e4bf99, transparent 50%), #fcfaf5; }
-.faq-page .faq-head::after { background-image: url('../assets/img/medal-clean.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .11; }
+.faq-page .faq-head::after { background-image: url('../assets/img/medal-slide.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .32; }
 .faq-head .wrap { position: relative; }
 .faq-head__eyebrow { margin-top: 3.6rem; }
 .faq-page .faq-head h1 { margin: 1.4rem 0 1.8rem; }
@@ -35,7 +35,7 @@
 .faq-document .doc__dl { font-size: 2.2rem; }
 @media (max-width: 720px) {
   .faq-page .faq-head { padding-top: calc(var(--faq-header-h, var(--header-h)) + 3rem); }
-  .faq-page .faq-head::after { right: -4rem; opacity: .06; }
+  .faq-page .faq-head::after { right: -4rem; opacity: .18; }
   .faq-page .faq-head .page-head__lead { font-size: 2rem; }
   .faq-nav a { font-size: 1.8rem; min-height: 44px; display: flex; align-items: center; }
   .faq-page .docs { grid-template-columns: 1fr; }

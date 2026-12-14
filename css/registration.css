@@ -7,7 +7,7 @@
 .registration-skip:focus { top: 1rem; }
 .registration-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .registration-page .registration-head { padding: calc(var(--registration-header-h, var(--header-h)) + 4.4rem) 0 5.2rem; background: radial-gradient(ellipse at 85% 60%, #f3e4bf99, transparent 50%), #fcfaf5; }
-.registration-page .registration-head::after { background-image: url('../assets/img/medal-clean.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .11; }
+.registration-page .registration-head::after { background-image: url('../assets/img/medal-slide.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .32; }
 .registration-head .wrap { position: relative; }
 .registration-head__eyebrow { margin-top: 3.6rem; }
 .registration-page .registration-head h1 { margin: 1.4rem 0 1.8rem; }
@@ -106,7 +106,7 @@
 }
 @media (max-width: 720px) {
   .registration-page .registration-head { padding-top: calc(var(--registration-header-h, var(--header-h)) + 3rem); }
-  .registration-page .registration-head::after { right: -4rem; opacity: .06; }
+  .registration-page .registration-head::after { right: -4rem; opacity: .18; }
   .registration-page .registration-head .page-head__lead { font-size: 2rem; }
   .registration-head__script { display: none; }
   .registration-head__actions > span, .registration-nav a { font-size: 1.7rem; }

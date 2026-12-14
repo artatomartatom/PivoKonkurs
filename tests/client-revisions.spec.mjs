@@ -78,7 +78,7 @@ test('правки: компания, обязательный ЭДО, рекв�
   await expect(page.locator('#entry-address')).toBeAttached();
   await expect(page.locator('.step__num')).toHaveText(['Шаг 1', 'Шаг 2', 'Шаг 3']);
   await expect(page.locator('.step').nth(1)).toContainText('Вашей');
-  await expect(page.locator('#entry-source option')).toHaveText(['Выберите источник', 'Новостная рассылка / сайт конкурса', 'Новостная рассылка / сайт Профибир', 'Новостная рассылка / сайт BeviTec', 'Друзья, знакомые', 'Электронная почта / приглашение организаторов', 'Иное']);
+  await expect(page.locator('#entry-source option')).toHaveText(['Выберите источник', 'Раздел РОСГЛАВПИВО / сайт Росалкогольтабакконтроля', 'Новостная рассылка / сайт конкурса', 'Новостная рассылка / сайт Профибир', 'Новостная рассылка / сайт BeviTec', 'Электронная почта / приглашение организаторов', 'Друзья, знакомые', 'Иное']);
   await page.locator('#entry-source').selectOption({ label: 'Иное' });
   await expect(page.locator('.registration-summary')).not.toContainText('Количество образцов');
   await expect(page.locator('.registration-summary')).not.toContainText('Предварительный сбор');

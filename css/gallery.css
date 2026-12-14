@@ -6,7 +6,7 @@
 .gallery-skip { position: fixed; left: 2rem; top: -12rem; z-index: 1000; padding: 1.5rem 2rem; background: #fff; border: 2px solid var(--c-gold); }
 .gallery-skip:focus { top: 1rem; }
 .gallery-page .gallery-head { padding: calc(var(--gallery-header-h, var(--header-h)) + 4.4rem) 0 6rem; background: radial-gradient(ellipse at 85% 60%, #f3e4bf99, transparent 50%), #fcfaf5; }
-.gallery-page .gallery-head::after { background-image: url('../assets/img/medal-clean.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .11; }
+.gallery-page .gallery-head::after { background-image: url('../assets/img/medal-slide.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .32; }
 .gallery-head .wrap { position: relative; }
 .gallery-head__eyebrow { margin-top: 3.6rem; }
 .gallery-page .gallery-head h1 { margin: 1.4rem 0 1.8rem; }
@@ -42,7 +42,7 @@
 }
 @media (max-width: 720px) {
   .gallery-page .gallery-head { padding-top: calc(var(--gallery-header-h, var(--header-h)) + 3rem); }
-  .gallery-page .gallery-head::after { right: -4rem; opacity: .06; }
+  .gallery-page .gallery-head::after { right: -4rem; opacity: .18; }
   .gallery-page .gallery-head .page-head__lead { font-size: 2rem; }
   .gallery-head__script { display: none; }
   .gallery-full-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem; }
