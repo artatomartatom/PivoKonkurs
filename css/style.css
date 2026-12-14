@@ -2807,7 +2807,7 @@ input, select, textarea {
     }
 
     .doc {
-        grid-template-columns:3.4rem 1fr;
+        grid-template-columns:4.4rem 1fr;
         gap: 1rem;
         padding: 1.1rem 1.2rem
     }
@@ -3608,7 +3608,7 @@ input, select, textarea {
     border-radius: var(--r-pill);
 }
 
-.table--fee .status { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.table--fee .status { padding: .5rem .6rem; max-width: 100%; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: none; }
 
 .status--done {
     background: rgba(68, 70, 75, .08);
@@ -3986,7 +3986,8 @@ input, select, textarea {
     inset: 0;
     z-index: 300;
     display: flex;
-    align-items: center;
+    align-items: safe center;
+    overflow-y: auto;
     justify-content: center;
     padding: 2rem;
     background: rgba(12, 12, 14, .62);
@@ -4005,8 +4006,7 @@ input, select, textarea {
     position: relative;
     width: 100%;
     max-width: 46rem;
-    max-height: calc(100dvh - 4rem);
-    overflow-y: auto;
+    flex-shrink: 0;
     text-align: center;
     padding: 3.6rem 4rem 4rem;
     border-radius: var(--r-lg);
@@ -4025,7 +4025,7 @@ input, select, textarea {
     position: absolute;
     left: 20%;
     right: 20%;
-    bottom: -1px;
+    bottom: 0;
     height: .2rem;
     border-radius: 2px;
     background: linear-gradient(90deg, transparent, rgba(224, 173, 54, .9), transparent);
@@ -4155,6 +4155,22 @@ input, select, textarea {
     .dpop__num {
         min-width: 9rem
     }
+}
+
+/* Fit the countdown on short screens without an inner scroll container.
+   Only the full-screen backdrop may scroll in exceptionally small windows. */
+@media (max-height: 480px) {
+    .dpop { padding: 1rem; }
+    .dpop__box { max-width: 60rem; padding: 1.8rem 3rem; }
+    .dpop__ico { width: 3.6rem; height: 3.6rem; margin-bottom: .6rem; }
+    .dpop__ico svg { width: 2.4rem; height: 2.4rem; }
+    .dpop__eyebrow { margin-bottom: .5rem; }
+    .dpop__title { font-size: max(var(--atom-min-text), 2.8rem); margin-bottom: .8rem; }
+    .dpop__timer { margin-bottom: .8rem; }
+    .dpop__num { padding: .6rem 1.4rem; }
+    .dpop__date { margin-bottom: 1.2rem; }
+    .dpop__cta, .dpop__cta .btn__bg { min-height: 4rem; }
+    .dpop__cta .btn__txt { padding: 1.1rem 2rem; }
 }
 
 /* ---------- 17b. Кнопка «наверх» — тот же кружок, что у онлайн-связи ---------- */
