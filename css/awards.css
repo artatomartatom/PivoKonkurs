@@ -6,7 +6,7 @@
 .awards-skip { position: fixed; left: 2rem; top: -12rem; z-index: 1000; padding: 1.5rem 2rem; background: #fff; border: 2px solid var(--c-gold); }
 .awards-skip:focus { top: 1rem; }
 .awards-page .awards-head { padding: calc(var(--awards-header-h, var(--header-h)) + 4.4rem) 0 6rem; background: radial-gradient(ellipse at 85% 60%, #f3e4bf99, transparent 50%), #fcfaf5; }
-.awards-page .awards-head::after { background-image: url('../assets/img/medal-clean.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .11; }
+.awards-page .awards-head::after { background-image: url('../assets/img/medal-slide.png'); width: 34rem; height: 34rem; right: max(4rem, calc((100vw - var(--wrap)) / 2 + 6rem)); top: auto; bottom: -7rem; opacity: .32; }
 .awards-head .wrap { position: relative; }
 .awards-head__eyebrow { margin-top: 3.6rem; }
 .awards-page .awards-head h1 { margin: 1.4rem 0 1.8rem; }
@@ -36,7 +36,7 @@
 }
 @media (max-width: 720px) {
   .awards-page .awards-head { padding-top: calc(var(--awards-header-h, var(--header-h)) + 3rem); }
-  .awards-page .awards-head::after { right: -4rem; opacity: .06; }
+  .awards-page .awards-head::after { right: -4rem; opacity: .18; }
   .awards-page .awards-head .page-head__lead { font-size: 2rem; }
   .awards-head__script { display: none; }
   .awards-nav a { font-size: 1.8rem; min-height: 44px; display: flex; align-items: center; }

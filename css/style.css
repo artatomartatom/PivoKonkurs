@@ -2612,6 +2612,8 @@ input, select, textarea {
     font-weight: 600
 }
 
+.doc__number { font-weight: 400; }
+
 .doc:hover .doc__name {
     color: var(--c-orange-text)
 }
@@ -5205,19 +5207,22 @@ a.info-row__val:hover {
     align-items: center;
     justify-content: center;
     gap: .4rem;
-    padding: 2rem;
+    padding: 0;
     border: 0;
     border-radius: var(--r-sm);
     cursor: pointer;
     text-align: center;
+    box-shadow: 0 .5rem 0 #a47116, 0 1.4rem 2.4rem -.8rem rgba(201, 143, 29, .5);
     background: linear-gradient(140deg, var(--c-gold), #c98f1d);
     color: #1C1D1F;
     transition: transform .35s var(--ease), box-shadow .35s var(--ease);
 }
 
+.gallery__more .btn__bg { width: 100%; height: 100%; align-self: stretch; background: linear-gradient(140deg, var(--c-gold), #c98f1d); border-radius: inherit; }
+.gallery__more .btn__txt { white-space: normal; padding: 2rem; }
 .gallery__more:hover {
     transform: translateY(-.3rem);
-    box-shadow: 0 1.2rem 2.4rem -.8rem rgba(201, 143, 29, .65)
+    box-shadow: 0 .7rem 0 #a47116, 0 1.8rem 2.8rem -.8rem rgba(201, 143, 29, .65)
 }
 
 .gallery__more-txt
