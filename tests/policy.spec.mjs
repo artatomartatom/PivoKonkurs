@@ -44,7 +44,7 @@ test('политика: оглавление ведёт ко всем 13 пун�
 
 test('политика: исходный PDF клиента открывается и скачивается', async ({ page, request }) => {
   await page.goto('/policy.html');
-  const response = await request.get('/assets/docs/policy.pdf');
+  const response = await request.get('/assets/docs/policy_pdf.pdf');
   expect(response.ok()).toBeTruthy();
   expect(response.headers()['content-type']).toBe('application/pdf');
   expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
@@ -53,7 +53,7 @@ test('политика: исходный PDF клиента открываетс
     page.waitForEvent('download'),
     page.getByRole('link', { name: 'Скачать PDF ↓' }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe('policy.pdf');
+  expect(download.suggestedFilename()).toBe('policy_pdf.pdf');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {

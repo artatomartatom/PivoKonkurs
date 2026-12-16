@@ -1,28 +1,30 @@
 import { test, expect } from '@playwright/test';
+import { readFile, readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 test.use({ reducedMotion: 'reduce' });
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('rgp_cookie_ok', '1'));
+  await page.addInitScript(() => { localStorage.setItem('rgp_cookie_ok', '1'); sessionStorage.setItem('rgp_deadline_closed_v1', '1'); });
 });
 
-test('галерея: все 92 фото сразу, 184 существующих файла, без скрытых кадров и пагинации', async ({ page, request }) => {
+test('галерея: все 19 фото сразу, 38 существующих файлов, без скрытых кадров и пагинации', async ({ page, request }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto('/gallery.html');
   await expect(page).toHaveTitle(/^Галерея —/);
   await expect(page.locator('h1')).toHaveText('Галерея');
   await expect(page.locator('.gallery-total, .gallery-shot__number')).toHaveCount(0);
-  await expect(page.locator('main')).not.toContainText(/92 (фотографии|кадра)/);
+  await expect(page.locator('main')).not.toContainText(/19 (фотографии|кадра)/);
   await expect(page.locator('[data-photo-counter]')).not.toContainText('/');
-  await expect(page.locator('[data-photo]')).toHaveCount(92);
+  await expect(page.locator('[data-photo]')).toHaveCount(19);
   await expect(page.locator('.gallery__more, [data-gallery-open], [data-lightbox]')).toHaveCount(0);
   expect(await page.locator('[data-photo]').evaluateAll(links => links.every((link, index) => {
     const style = getComputedStyle(link);
     return link.dataset.photo === String(index + 1) && style.display !== 'none' && style.visibility === 'visible' && Number(style.opacity) === 1 && link.getBoundingClientRect().height > 0;
   }))).toBeTruthy();
-  for (let i = 1; i <= 92; i++) {
-    for (const suffix of ['.jpg', '-big.jpg']) {
-      const response = await request.get(`/assets/img/gallery/${i}${suffix}`);
+  for (let i = 1; i <= 19; i++) {
+    for (const directory of ['', 'thumbs/']) {
+      const response = await request.get(`/assets/img/gallery/${directory}${String(i).padStart(2, '0')}_jpg.jpg`);
       expect(response.ok()).toBeTruthy();
       expect(response.headers()['content-type']).toContain('image/jpeg');
     }
@@ -36,23 +38,23 @@ test('галерея: все 92 фото сразу, 184 существующи�
 
 test('галерея: любой кадр, оригинал, полный цикл стрелками, Escape и возврат фокуса', async ({ page }) => {
   await page.goto('/gallery.html');
-  const opener = page.locator('#photo-44');
+  const opener = page.locator('#photo-10');
   await opener.click();
   const dialog = page.getByRole('dialog', { name: 'Просмотр фотогалереи' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 44');
-  await expect(dialog.locator('[data-photo-image]')).toHaveAttribute('src', /44-big\.jpg$/);
-  await expect(dialog.getByRole('link', { name: 'Открыть оригинал ↗' })).toHaveAttribute('href', /44-big\.jpg$/);
+  await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 10');
+  await expect(dialog.locator('[data-photo-image]')).toHaveAttribute('src', /10_jpg\.jpg$/);
+  await expect(dialog.getByRole('link', { name: 'Открыть оригинал ↗' })).toHaveAttribute('href', /10_jpg\.jpg$/);
   await expect(dialog.getByRole('button', { name: 'Закрыть просмотр' })).toBeFocused();
-  for (let i = 1; i <= 92; i++) {
+  for (let i = 1; i <= 19; i++) {
     await page.keyboard.press('ArrowRight');
-    await expect(dialog.locator('[data-photo-counter]')).toHaveText(`Фото ${(43 + i) % 92 + 1}`);
+    await expect(dialog.locator('[data-photo-counter]')).toHaveText(`Фото ${(9 + i) % 19 + 1}`);
   }
   await page.keyboard.press('ArrowLeft');
-  await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 43');
+  await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 9');
   await dialog.getByRole('button', { name: 'Следующее фото' }).click();
   await dialog.getByRole('button', { name: 'Предыдущее фото' }).click();
-  await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 43');
+  await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 9');
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab');
     expect(await page.evaluate(() => !!document.activeElement.closest('[data-photo-viewer]'))).toBeTruthy();
@@ -63,10 +65,10 @@ test('галерея: любой кадр, оригинал, полный цик
   expect(await page.evaluate(() => document.body.style.overflow)).toBe('');
 });
 
-test('галерея: свайпы, замыкание 92 → 1 и отсутствие листания при вертикальном жесте', async ({ page }) => {
+test('галерея: свайпы, замыкание 19 → 1 и отсутствие листания при вертикальном жесте', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/gallery.html');
-  await page.locator('#photo-92').click();
+  await page.locator('#photo-19').click();
   const stage = page.locator('[data-photo-stage]');
   async function swipe(x, y) {
     await stage.evaluate((element, { x, y }) => {
@@ -79,15 +81,15 @@ test('галерея: свайпы, замыкание 92 → 1 и отсутс�
   await swipe(100, 405);
   await expect(page.locator('[data-photo-counter]')).toHaveText('Фото 1');
   await swipe(300, 405);
-  await expect(page.locator('[data-photo-counter]')).toHaveText('Фото 92');
+  await expect(page.locator('[data-photo-counter]')).toHaveText('Фото 19');
   await swipe(205, 600);
-  await expect(page.locator('[data-photo-counter]')).toHaveText('Фото 92');
+  await expect(page.locator('[data-photo-counter]')).toHaveText('Фото 19');
   await page.getByRole('button', { name: 'Закрыть просмотр' }).click();
-  await expect(page.locator('#photo-92')).toBeFocused();
+  await expect(page.locator('#photo-19')).toBeFocused();
 });
 
 test('галерея: ошибка загрузки не блокирует переключение', async ({ page }) => {
-  await page.route('**/gallery/2-big.jpg', route => route.abort());
+  await page.route('**/gallery/02_jpg.jpg', route => route.abort());
   await page.goto('/gallery.html');
   await page.locator('#photo-2').click();
   await expect(page.locator('[data-photo-notice]')).toBeVisible();
@@ -105,12 +107,12 @@ for (const width of [360, 390, 768, 1024, 1440]) {
     const crumbs = await page.locator('.crumbs').boundingBox();
     const header = await page.locator('#siteHeader').boundingBox();
     expect(crumbs.y).toBeGreaterThanOrEqual(header.y + header.height);
-    for (const number of [1, 44, 92]) {
+    for (const number of [1, 10, 19]) {
       await page.locator('#photo-' + number).scrollIntoViewIfNeeded();
       await expect(page.locator('#photo-' + number)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
-    await page.locator('#photo-92').click();
+    await page.locator('#photo-19').click();
     await expect(page.getByRole('dialog')).toBeInViewport();
     for (const selector of ['.photo-viewer__close', '[data-photo-prev]', '[data-photo-next]', '[data-photo-original]']) {
       await expect(page.locator(selector)).toBeInViewport();
@@ -135,17 +137,54 @@ test('галерея: меню, оба перехода с главной, ко�
   await expect(page).toHaveURL(/gallery\.html$/);
   await page.locator('#registration-form .btn').click();
   await expect(page).toHaveURL(/registration\.html#registration-form$/);
-  await page.goto('/gallery#photo-92');
-  await expect(page.locator('#photo-92')).toBeFocused();
-  await expect(page.locator('#photo-92')).toBeInViewport();
+  await page.goto('/gallery#photo-19');
+  await expect(page.locator('#photo-19')).toBeFocused();
+  await expect(page.locator('#photo-19')).toBeInViewport();
 });
 
 test('галерея: без JavaScript все фотографии доступны и ведут на большие изображения', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:3000/gallery.html');
-  await expect(page.locator('[data-photo]')).toHaveCount(92);
-  await page.locator('#photo-92').click();
-  await expect(page).toHaveURL(/92-big\.jpg$/);
+  await expect(page.locator('[data-photo]')).toHaveCount(19);
+  await page.locator('#photo-19').click();
+  await expect(page).toHaveURL(/19_jpg\.jpg$/);
   await context.close();
+});
+
+
+test('галерея: только 19 предоставленных оригиналов с проверенными SHA-256 и миниатюры', async () => {
+  const manifest = JSON.parse(await readFile('assets/img/gallery/manifest.json', 'utf8'));
+  const names = Array.from({ length: 19 }, (_, i) => String(i + 1).padStart(2, '0') + '_jpg.jpg');
+  expect(manifest.map(item => item.file)).toEqual(names);
+  expect((await readdir('assets/img/gallery')).sort()).toEqual([...names, 'manifest.json', 'thumbs'].sort());
+  expect((await readdir('assets/img/gallery/thumbs')).sort()).toEqual(names);
+  for (const item of manifest) {
+    const original = await readFile('assets/img/gallery/' + item.file);
+    expect(createHash('sha256').update(original).digest('hex')).toBe(item.sha256);
+    expect((await readFile('assets/img/gallery/' + item.thumbnail)).length).toBeLessThan(original.length);
+    expect(item.thumbnailWidth).toBe(640);
+  }
+});
+
+test('галерея на главной: новая подборка, все 19 кадров в просмотрщике, без общего количества', async ({ page }) => {
+  await page.goto('/index.html');
+  await expect(page.locator('[data-gallery-open]')).toHaveCount(8);
+  await expect(page.locator('[data-gallery-open="1"] img')).toHaveAttribute('src', 'assets/img/gallery/thumbs/01_jpg.jpg');
+  await page.locator('[data-gallery-open="1"]').click();
+  const viewer = page.locator('[data-lightbox]');
+  await expect(viewer).toHaveAttribute('aria-hidden', 'false');
+  await expect(viewer.locator('[data-lb-go]')).toHaveCount(19);
+  await expect(viewer.locator('[data-lb-counter]')).toHaveText('Фото 1');
+  await viewer.locator('[data-lb-go="19"]').click();
+  await expect(viewer.locator('[data-lb-img]')).toHaveAttribute('src', 'assets/img/gallery/19_jpg.jpg');
+  await expect(viewer.locator('[data-lb-counter]')).toHaveText('Фото 19');
+  await expect(viewer.locator('[data-lb-img]')).toHaveAttribute('alt', 'Фото конкурса 19');
+  await page.waitForFunction(() => document.querySelector('[data-lb-img]').naturalWidth > 0);
+  await page.keyboard.press('ArrowRight');
+  await expect(viewer.locator('[data-lb-counter]')).toHaveText('Фото 19');
+  await page.keyboard.press('ArrowLeft');
+  await expect(viewer.locator('[data-lb-counter]')).toHaveText('Фото 18');
+  await page.keyboard.press('Escape');
+  await expect(viewer).toHaveAttribute('aria-hidden', 'true');
 });

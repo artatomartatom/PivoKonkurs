@@ -44,8 +44,7 @@
 
 .about-text-btn { border: 0; background: transparent; font: inherit; font-size: max(var(--atom-min-text), 1.2rem); padding: .7rem 0; margin-right: 1.8rem; color: var(--c-orange-text); cursor: pointer; text-decoration: underline; text-underline-offset: .4rem; }
 .about-text-btn:hover { color: #66430c; }
-.about-text-btn:disabled { cursor: not-allowed; color: #76736d; text-decoration: none; }
- .about-media-card small { display: block; color: var(--c-gray-text); font-size: max(var(--atom-min-text), 1.05rem); margin-top: .5rem; }
+.about-media-card small { display: block; color: var(--c-gray-text); font-size: max(var(--atom-min-text), 1.05rem); margin-top: .5rem; }
 .about-media { padding-top: 1rem; background: #fff; }
 .about-media .section__head { margin-bottom: 3rem; }
 .about-media__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem; }
@@ -81,13 +80,6 @@
 .about-task-list li:first-child { border-top: 1px solid #dcd6c9; }
 .about-task-list h3 { font-size: max(var(--atom-min-text), 1.7rem); line-height: 1.5; }
 .about-task-list p { margin-top: 1rem; font-size: max(var(--atom-min-text), 1.35rem); line-height: 1.8; color: var(--c-gray-text); }
-.about-dialog { width: min(60rem, calc(100% - 32px)); max-height: calc(100dvh - 48px); overflow: auto; border: 1px solid #e0cfa9; padding: 4rem; border-radius: 1.2rem; color: var(--c-dark); background: #fffcf6; box-shadow: 0 2rem 8rem #0004; }
-.about-dialog::backdrop { background: #17191dcc; backdrop-filter: blur(5px); }
-.about-dialog__close { position: absolute; right: 1.5rem; top: 1.5rem; border: 0; border-radius: 50%; width: 4rem; height: 4rem; background: #f0e3c9; font: inherit; font-size: max(var(--atom-min-text), 2.7rem); color: #3b3529; cursor: pointer; }
-.about-dialog__icon { color: var(--c-orange-text); font-size: max(var(--atom-min-text), 4rem); display: block; margin-bottom: 2rem; }
-.about-dialog h2 { font-size: max(var(--atom-min-text), 3.8rem); line-height: 1.15; margin: 1.5rem 0; }
-.about-dialog > p:not(.eyebrow) { font-size: max(var(--atom-min-text), 1.5rem); line-height: 1.8; margin-bottom: 2rem; }
-.about-dialog > a { display: block; width: fit-content; color: var(--c-orange-text); font-size: max(var(--atom-min-text), 1.5rem); margin: 1rem 0; text-decoration: underline; overflow-wrap: anywhere; }
 @media (max-width: 1100px) {
   .about-intro__grid, .about-tasks__grid { gap: 4rem; }
   .about-head__script { font-size: max(var(--atom-min-text), 3.6rem); bottom: -1rem; }
@@ -116,11 +108,7 @@
   .about-media-card p { font-size: max(var(--atom-min-text), 1.8rem); min-height: 0; }
   .about-media-card__body { padding: 3rem; }
    .about-text-btn { font-size: max(var(--atom-min-text), 1.8rem); }
-   .about-media-card small { font-size: max(var(--atom-min-text), 1.5rem); }
-  .about-dialog { padding: 4rem; }
-  .about-dialog > p:not(.eyebrow), .about-dialog > a { font-size: max(var(--atom-min-text), 2rem); }
-  .about-dialog__close { width: 44px; height: 44px; font-size: max(var(--atom-min-text), 30px); }
-  .about-dialog .eyebrow { margin-top: 4rem; }
+  .about-media-card small { font-size: max(var(--atom-min-text), 1.5rem); }
   .about-page .commission__actions .btn__txt { font-size: max(var(--atom-min-text), 1.7rem); }
 }
 @media (max-width: 420px) {

@@ -13,7 +13,7 @@ const questions = [
   'Можно ли использовать медаль на этикетке?',
 ];
 
-test('FAQ: структура PDF, шесть вопросов, десять документов и локальные ресурсы', async ({ page }) => {
+test('FAQ: структура PDF, шесть вопросов, двенадцать документов и локальные ресурсы', async ({ page }) => {
   const errors = [], missing = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', r => { if (r.status() >= 400 && r.url().startsWith('http://127.0.0.1:3000')) missing.push(r.url()); });
@@ -28,7 +28,7 @@ test('FAQ: структура PDF, шесть вопросов, десять д�
   await expect(page.locator('#question-samples')).toContainText('необходимо уточнить');
   await expect(page.locator('#question-label')).toContainText('необходимо согласовать');
   await expect(page.locator('.docs__col').nth(0).locator('.doc')).toHaveCount(3);
-  await expect(page.locator('.docs__col').nth(1).locator('.doc')).toHaveCount(7);
+  await expect(page.locator('.docs__col').nth(1).locator('.doc')).toHaveCount(9);
   await expect(page.locator('#materials-title')).toHaveText('Конкурсная документация');
   await expect(page.locator('.footer__nav a[aria-current="page"]')).toHaveText('Вопрос-ответ');
   expect(await page.locator('a[href^="#"]').evaluateAll(links => links.filter(l => !document.getElementById(l.hash.slice(1))).map(l => l.hash))).toEqual([]);
@@ -53,25 +53,23 @@ test('FAQ: каждый ответ раскрывается мышью и с к�
   }
 });
 
-test('FAQ: все документы без фиктивных загрузок, диалог, Escape и возврат фокуса', async ({ page }) => {
-  const downloads = [];
-  page.on('download', d => downloads.push(d.suggestedFilename()));
+test('FAQ: двенадцать опубликованных PDF и настоящий ZIP доступны для скачивания', async ({ page, request }) => {
   await page.goto('/faq.html');
-  await expect(page.getByRole('button', { name: 'Скачать все · ZIP' })).toBeDisabled();
-  for (const button of await page.locator('[data-faq-material]').all()) {
-    const title = await button.getAttribute('data-faq-material');
-    await button.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading')).toHaveText(title);
-    await expect(dialog).toContainText('Файл пока не опубликован');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden(); await expect(button).toBeFocused();
+  await expect(page.locator('.docs .doc')).toHaveCount(12);
+  await expect(page.locator('.document-download')).toHaveCount(12);
+  for (const link of await page.locator('.docs .doc').all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+    const response = await request.get(await link.getAttribute('href'));
+    expect(response.headers()['content-type']).toBe('application/pdf');
+    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
   }
-  expect(downloads).toEqual([]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Скачать все · ZIP', exact: true }).click()]);
+  expect(download.suggestedFilename()).toBe('contest-2027.zip');
+  await expect(page.locator('#doc-commission-members')).toContainText('пока не опубликован');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {
-  test(`FAQ: адаптивность ${width}px, все ответы и диалог`, async ({ page }) => {
+  test(`FAQ: адаптивность ${width}px, все ответы и PDF`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/faq.html');
     await page.evaluate(() => document.fonts.ready);
@@ -83,10 +81,9 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await element.scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
-    await page.locator('[data-faq-material]').first().click();
-    await expect(page.getByRole('dialog')).toBeInViewport();
-    await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.locator('.document-download').first().scrollIntoViewIfNeeded();
+    await expect(page.locator('.document-download').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
 }
 

@@ -46,27 +46,5 @@
     body.inert = !open;
   });
 
-  var dialog = document.querySelector('[data-awards-dialog]');
-  var previousFocus;
-  var previousOverflow;
-  document.querySelectorAll('[data-awards-material]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      previousFocus = button;
-      previousOverflow = document.body.style.overflow;
-      document.querySelector('[data-material-title]').textContent = button.getAttribute('data-awards-material');
-      document.querySelector('[data-material-type]').textContent = 'Материалы конкурса';
-      document.querySelector('[data-material-note]').textContent = 'Файл пока не опубликован. Уточнить доступность документа можно в оргкомитете конкурса.';
-      dialog.showModal();
-      document.body.style.overflow = 'hidden';
-    });
-  });
-  dialog.addEventListener('click', function (event) {
-    var box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-  });
-  dialog.addEventListener('close', function () {
-    document.body.style.overflow = previousOverflow || '';
-    if (previousFocus) previousFocus.focus({ preventScroll: true });
-  });
 
 })();

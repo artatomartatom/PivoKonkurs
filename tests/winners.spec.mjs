@@ -38,40 +38,40 @@ test('победители: годы строго по PDF, только про�
   expect(missing).toEqual([]);
 });
 
-test('победители: протокол каждого сезона открывает корректное состояние, скачивание отключено', async ({ page }) => {
-  const downloads = [];
-  page.on('download', download => downloads.push(download.suggestedFilename()));
+test('победители: каждый сезон открывает и скачивает свой исходный PDF', async ({ page, request }) => {
   await page.goto('/winners.html');
   for (const year of years) {
     const row = page.locator('#season-' + year);
-    const button = row.getByRole('button', { name: 'Открыть', exact: true });
-    await expect(row.getByRole('button', { name: 'Скачать протокол ' + year + ' — файл пока не опубликован' })).toBeDisabled();
-    await button.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading')).toHaveText('Протокол ' + ['IX', 'VIII', 'VII', 'VI', 'V', 'IV', 'III', 'II', 'I'][years.indexOf(year)] + ' заседания жюри конкурса');
-    await expect(dialog).toContainText('Файл протокола пока не опубликован');
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden();
-    await expect(button).toBeFocused();
+    const open = row.getByRole('link', { name: 'Открыть протокол ' + year, exact: true });
+    await expect(open).toHaveAttribute('href', 'assets/docs/' + year + '_protokol_pdf.pdf');
+    await expect(open).toHaveAttribute('target', '_blank');
+    const response = await request.get(await open.getAttribute('href'));
+    expect(response.headers()['content-type']).toBe('application/pdf');
+    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
+    const [download] = await Promise.all([page.waitForEvent('download'), row.getByRole('link', { name: 'Скачать протокол ' + year, exact: true }).click()]);
+    expect(download.suggestedFilename()).toBe(year + '_protokol_pdf.pdf');
   }
-  expect(downloads).toEqual([]);
 });
 
-test('победители: все четыре видеоблока без фиктивного плеера', async ({ page }) => {
+test('победители: четыре видео с правильными файлами, управлением и без автозапуска', async ({ page }) => {
   await page.goto('/winners.html');
-  for (const title of ['Видео с награждения 2026', 'Ночь победителей 2026', 'Видео с награждения 2025', 'Ночь победителей 2025']) {
-    const button = page.getByRole('button', { name: 'Открыть видео: ' + title, exact: true });
-    await button.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading')).toHaveText(title);
-    await expect(dialog).toContainText('Видео пока не опубликовано');
-    await expect(dialog).toContainText('иллюстрация из фотоархива');
-    await expect(dialog.locator('video, iframe')).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Закрыть' }).click();
-    await expect(dialog).toBeHidden();
-    await expect(button).toBeFocused();
+  const files = {
+    'Видео с награждения 2026': '2025_nagrazhdenie_rgp_s_visshimi_mp4.mp4',
+    'Ночь победителей 2026': '2026_noch_pobediteley_mp4.mp4',
+    'Видео с награждения 2025': '2025_nagrazhdenie_rgp_mp4.mp4',
+    'Ночь победителей 2025': '2025_noch_pobediteley_mp4.mp4',
+  };
+  await expect(page.locator('video')).toHaveCount(4);
+  for (const [title, file] of Object.entries(files)) {
+    const video = page.locator('video[aria-label="' + title + '"]');
+    await expect(video).toHaveAttribute('src', 'https://pivo-kon.test.artatom.ru/assets/' + file);
+    await expect(video).toHaveAttribute('controls', '');
+    await expect(video).toHaveAttribute('playsinline', '');
+    await expect(video).toHaveAttribute('preload', 'none');
+    await expect(video).not.toHaveAttribute('autoplay');
+    await expect(video.locator('..').getByRole('link')).toHaveAttribute('href', await video.getAttribute('src'));
   }
+  await expect(page.locator('main')).not.toContainText('временная заглушка');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {
@@ -87,9 +87,7 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       await season.scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
-    await page.locator('#season-2017 [data-material-kind="protocol"]').click();
-    await expect(page.getByRole('dialog')).toBeInViewport();
-    await page.keyboard.press('Escape');
+    await expect(page.locator('#season-2017 .winners-protocol a[download]')).toBeVisible();
   });
 }
 

@@ -22,7 +22,7 @@ test('награды: четыре высшие награды, категори
   await expect(page.locator('.acc__n')).toHaveText(Array.from({ length: 53 }, (_, i) => String(i + 1)));
   await expect(page.locator('#categories .eyebrow')).toContainText('50+');
   await expect(page.locator('.docs__col').nth(0).locator('.doc')).toHaveCount(3);
-  await expect(page.locator('.docs__col').nth(1).locator('.doc')).toHaveCount(7);
+  await expect(page.locator('.docs__col').nth(1).locator('.doc')).toHaveCount(9);
   await expect(page.locator('.nav a[aria-current="page"]')).toHaveText('Награды');
   await expect(page.locator('.footer__nav a[aria-current="page"]')).toHaveText('Награды');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Золотой стандарт/);
@@ -52,28 +52,23 @@ test('награды: все категории раскрываются и си
   }
 });
 
-test('награды: десять документов и ZIP честно недоступны, Escape и возврат фокуса', async ({ page }) => {
-  const downloads = [];
-  page.on('download', d => downloads.push(d.suggestedFilename()));
+test('награды: двенадцать опубликованных PDF и настоящий ZIP доступны для скачивания', async ({ page, request }) => {
   await page.goto('/awards.html');
-  await expect(page.getByRole('button', { name: 'Скачать все · ZIP' })).toBeDisabled();
-  await expect(page.locator('.awards-docs-notice')).toContainText('Файлы пока не опубликованы');
-  for (const button of await page.locator('[data-awards-material]').all()) {
-    const title = await button.getAttribute('data-awards-material');
-    await button.click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole('heading')).toHaveText(title);
-    await expect(dialog).toContainText('Файл пока не опубликован');
-    await expect(dialog.locator('a[href^="mailto:"]')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(dialog).toBeHidden(); await expect(button).toBeFocused();
+  await expect(page.locator('.docs .doc')).toHaveCount(12);
+  await expect(page.locator('.document-download')).toHaveCount(12);
+  for (const link of await page.locator('.docs .doc').all()) {
+    await expect(link).toHaveAttribute('target', '_blank');
+    const response = await request.get(await link.getAttribute('href'));
+    expect(response.headers()['content-type']).toBe('application/pdf');
+    expect((await response.body()).subarray(0, 5).toString()).toBe('%PDF-');
   }
-  expect(downloads).toEqual([]);
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: 'Скачать все · ZIP', exact: true }).click()]);
+  expect(download.suggestedFilename()).toBe('contest-2027.zip');
+  await expect(page.locator('#doc-commission-members')).toContainText('пока не опубликован');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {
-  test(`награды: адаптивность ${width}px, карточки и диалог`, async ({ page }) => {
+  test(`награды: адаптивность ${width}px, карточки и PDF`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/awards.html');
     await page.evaluate(() => document.fonts.ready);
@@ -85,10 +80,9 @@ for (const width of [360, 390, 768, 1024, 1440]) {
       expect(await element.evaluate(e => Number(getComputedStyle(e).opacity))).toBe(1);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
     }
-    await page.locator('[data-awards-material]').first().click();
-    await expect(page.getByRole('dialog')).toBeInViewport();
-    await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
+    await page.locator('.document-download').first().scrollIntoViewIfNeeded();
+    await expect(page.locator('.document-download').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
 }
 

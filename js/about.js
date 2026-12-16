@@ -28,30 +28,4 @@
     body.inert = !open;
   });
 
-  var dialog = document.querySelector('[data-material-dialog]');
-  var title = document.querySelector('[data-material-title]');
-  var previousFocus;
-  var previousOverflow;
-  document.querySelectorAll('[data-about-material]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      previousFocus = button;
-      previousOverflow = document.body.style.overflow;
-      title.textContent = button.getAttribute('data-about-material');
-      dialog.showModal();
-      document.body.style.overflow = 'hidden';
-    });
-  });
-  // Native dialog обеспечивает удержание фокуса и закрытие по Escape.
-  dialog.addEventListener('click', function (event) {
-    var box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right ||
-        event.clientY < box.top || event.clientY > box.bottom) {
-      dialog.close();
-    }
-  });
-  dialog.addEventListener('close', function () {
-    document.body.style.overflow = previousOverflow || '';
-    if (previousFocus) previousFocus.focus({ preventScroll: true });
-  });
-
 })();

@@ -185,25 +185,5 @@
   updateSamples();
   form.querySelector('[data-submit-registration]').disabled = false;
 
-  var dialog = document.querySelector('[data-document-dialog]');
-  var previousFocus;
-  var previousOverflow;
-  document.querySelectorAll('[data-registration-document]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      previousFocus = button;
-      previousOverflow = document.body.style.overflow;
-      document.querySelector('[data-document-title]').textContent = button.getAttribute('data-registration-document');
-      dialog.showModal();
-      document.body.style.overflow = 'hidden';
-    });
-  });
-  dialog.addEventListener('click', function (event) {
-    var box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-  });
-  dialog.addEventListener('close', function () {
-    document.body.style.overflow = previousOverflow || '';
-    if (previousFocus) previousFocus.focus({ preventScroll: true });
-  });
 
 })();

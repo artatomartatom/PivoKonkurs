@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
 test('материалы: номера обычным начертанием, Оргкомитет с большой буквы, новая презентация', async ({ page }) => {
   for (const route of ['index', 'faq', 'awards', 'registration']) {
     await page.goto('/' + route + '.html');
-    await expect(page.locator('.doc__number')).toHaveCount(2);
+    await expect(page.locator('.doc__number')).toHaveCount(3);
     for (const number of await page.locator('.doc__number').all()) await expect(number).toHaveCSS('font-weight', '400');
   }
   await page.goto('/faq.html');
@@ -17,8 +17,8 @@ test('материалы: номера обычным начертанием, О
   const card = page.locator('.about-media-card').nth(2);
   await expect(card.locator('h3')).toHaveText('Маркетинговые преимущества участия в конкурсе');
   await expect(card.locator('p')).toHaveText('От награды к продажам');
-  await card.getByRole('button', { name: 'Открыть ↗', exact: true }).click();
-  await expect(page.getByRole('dialog').locator('h2')).toHaveText('Маркетинговые преимущества участия в конкурсе');
+  await expect(card.getByRole('link', { name: 'Открыть ↗', exact: true })).toHaveAttribute('href', 'assets/docs/prezentatciya_marketing_rosglavpivo_pdf.pdf');
+  await expect(card.getByRole('link', { name: 'Скачать ↓', exact: true })).toHaveAttribute('download', '');
 });
 test('главная: объёмная кнопка галереи использует общий эффект пузырьков и открывает галерею', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });

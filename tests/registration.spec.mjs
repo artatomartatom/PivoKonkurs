@@ -22,7 +22,7 @@ async function fillValid(page) {
   await page.locator('#entry-rules').check();
 }
 
-test('регистрация: блоки PDF, три шага, сборы и десять документов', async ({ page }) => {
+test('регистрация: блоки PDF, три шага, сборы и двенадцать документов', async ({ page }) => {
   const errors = [];
   const missing = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -36,9 +36,9 @@ test('регистрация: блоки PDF, три шага, сборы и д�
   await expect(page.locator('#participation .step')).toHaveCount(3);
   await expect(page.locator('#fee tbody tr')).toHaveCount(3);
   await expect(page.locator('#fee tr.is-current')).toContainText('25 000');
-  await expect(page.locator('.registration-document')).toHaveCount(10);
+  await expect(page.locator('.registration-document')).toHaveCount(12);
   await expect(page.locator('.docs__col').first().locator('.registration-document')).toHaveCount(3);
-  await expect(page.locator('.docs__col').last().locator('.registration-document')).toHaveCount(7);
+  await expect(page.locator('.docs__col').last().locator('.registration-document')).toHaveCount(9);
   await expect(page.locator('[data-sample]')).toHaveCount(1);
   await expect(page.locator('#entry-privacy')).not.toBeChecked();
   await expect(page.locator('#entry-rules')).not.toBeChecked();
@@ -149,18 +149,17 @@ test('регистрация: честный демоэкран, нет POST и 
   await expect(success).toBeHidden();
 });
 
-test('регистрация: документы не выдают несуществующие скачивания, диалог и Escape', async ({ page }) => {
+test('регистрация: опубликованные PDF и ZIP открываются и скачиваются', async ({ page }) => {
   await page.goto('/registration.html');
-  await expect(page.getByRole('button', { name: 'Скачать все · ZIP' })).toBeDisabled();
-  const button = page.locator('#doc-regulation button');
-  await button.click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('heading')).toHaveText('Положение о конкурсе');
-  await expect(dialog).toContainText('Файл пока не опубликован');
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(button).toBeFocused();
+  const link = page.locator('#doc-regulation .doc');
+  await expect(link).toHaveAttribute('href', 'assets/docs/2027_prilozhenie_1_k_protokolu_260925_pdf.pdf');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(page.locator('#doc-regulation')).not.toContainText('не опубликован');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'), page.locator('#doc-regulation a[download]').click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('2027_prilozhenie_1_k_protokolu_260925_pdf.pdf');
+  await expect(page.getByRole('link', { name: 'Скачать все · ZIP', exact: true })).toHaveAttribute('download', '');
 });
 
 for (const width of [360, 390, 768, 1024, 1440]) {

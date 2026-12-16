@@ -72,7 +72,8 @@ test('масштаб: поворот экрана, меню, ошибки, ди�
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(() => page.locator('html').evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeCloseTo(expectedScale(844, 390), 3);
   expect(await auditText(page)).toEqual([]);
-  await page.locator('[data-registration-document]').first().click();
+  await page.goto('/jury.html');
+  await page.locator('[data-jury-composition]').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await auditText(page)).toEqual([]);
 });

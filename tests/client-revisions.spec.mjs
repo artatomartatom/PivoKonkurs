@@ -106,17 +106,17 @@ test('правки: удалены строки «Поделиться», гал
   await expect(page.locator('#video-reports h2')).toHaveText('Видеорепортажи');
   await expect(page.locator('#winner-articles h2')).toHaveText('Статьи о победителях');
   await expect(page.locator('#gallery-title')).toHaveText('Фотогалерея конкурса');
-  await expect(page.locator('[data-photo]')).toHaveCount(92);
+  await expect(page.locator('[data-photo]')).toHaveCount(19);
   await page.goto('/');
   await expect(page.locator('#regForm select[name="samples"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
 test('правки: исходный PDF политики сохранён без изменений, доступен в правовом каталоге', async ({ page, request }) => {
-  const source = await readFile('assets/docs/policy.pdf');
+  const source = await readFile('assets/docs/policy_pdf.pdf');
   await page.goto('/legal.html');
   await expect(page.locator('#privacy a[href="policy.html"]')).toBeVisible();
-  const response = await request.get('/assets/docs/policy.pdf');
+  const response = await request.get('/assets/docs/policy_pdf.pdf');
   expect(response.headers()['content-type']).toBe('application/pdf');
   const hash = buffer => createHash('sha256').update(buffer).digest('hex');
   expect(hash(await response.body())).toBe(hash(source));
