@@ -2,9 +2,9 @@
   {
     "number": 1,
     "file": "01_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "9e1ef138eecb7cb48029e46ae55a1af7ec3e13c910ca45c3ca85b4e25b704b40",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "5e5be814158b353a77b1b6882997a0bd34307ad5ae95e1b6d9ff55eb060f06b9",
     "thumbnail": "thumbs/01_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -12,9 +12,9 @@
   {
     "number": 2,
     "file": "02_jpg.jpg",
-    "width": 1920,
-    "height": 938,
-    "sha256": "ff817b35b4acdf7d2730dbd4e78e5d30539c0f991643b939fd6010c3a4f42407",
+    "width": 2211,
+    "height": 1080,
+    "sha256": "e2346dd48bf1de69391d02dc1caf0f4828ae7d878c61a9f3e75407915d0f720f",
     "thumbnail": "thumbs/02_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 313
@@ -22,19 +22,19 @@
   {
     "number": 3,
     "file": "03_jpg.jpg",
-    "width": 1872,
-    "height": 1200,
-    "sha256": "3997da10d6394c53618bb15b125209ee377bf03815b46ca8bfa7ef31a3cdbefb",
+    "width": 1920,
+    "height": 1231,
+    "sha256": "e793cd1cdd72f515f39cd1d0ea51049e23212551d72bcb39594995473239616b",
     "thumbnail": "thumbs/03_jpg.jpg",
     "thumbnailWidth": 640,
-    "thumbnailHeight": 411
+    "thumbnailHeight": 410
   },
   {
     "number": 4,
     "file": "04_jpg.jpg",
-    "width": 1703,
-    "height": 1200,
-    "sha256": "740d0f4af2cbb8946cdb9040fde6ab05683c1382c84a6dc3716034fccf495323",
+    "width": 1920,
+    "height": 1353,
+    "sha256": "dd46d627a5cf227ff2f0ef2499154145c4430011c92f398d8c5897a7c39eee6a",
     "thumbnail": "thumbs/04_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 451
@@ -42,9 +42,9 @@
   {
     "number": 5,
     "file": "05_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "2dd9323d3927d502bcb4fcc4690c2c2adf5ed915f2b3e4fd17ffeb1df7648571",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "ee3dda29cb454fb79210347e58906637bce6bd5ab7fdce2ef344df82088449ee",
     "thumbnail": "thumbs/05_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -52,9 +52,9 @@
   {
     "number": 6,
     "file": "06_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "25f8db8a95bbd566591f65ff166bd25491d6cc000cc6e1dc6ebc89b9e077c1f9",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "c368ed1852b94a56eb344817d839a6d80461d3e3c544709de7e6e39734862bf4",
     "thumbnail": "thumbs/06_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -62,9 +62,9 @@
   {
     "number": 7,
     "file": "07_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "324c05ab8fefb7b7cfd8a2acff4410d81c2584aef0ee388921b3f66a55b0aac0",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "7ceb7b5f41b7517055cebff5dd5f4676eb4fba3de9fde3077fc30a0d2dd522f6",
     "thumbnail": "thumbs/07_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -72,9 +72,9 @@
   {
     "number": 8,
     "file": "08_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "6428851a4857b12af74e6840a73c75c7e9b1f19e38049fd08d709adaf08454e6",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "501ac3c41e42e860b5a917029af211136ead981c3984b13dffda3e75b00003fa",
     "thumbnail": "thumbs/08_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -82,9 +82,9 @@
   {
     "number": 9,
     "file": "09_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "5ef5c20c47fb42877774983097cdacdafc5ceef59af006c537334ce63745cd82",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "9c90f7965ebb419214a45b7e524ca15553d8e26602083a3f1e44195f6311aad9",
     "thumbnail": "thumbs/09_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -92,9 +92,9 @@
   {
     "number": 10,
     "file": "10_jpg.jpg",
-    "width": 5760,
-    "height": 3840,
-    "sha256": "6633b6223bd207017d8b63a3af11c39deda53186fbdfd7146f8d9017fd12de38",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "05cefa8436bca12027710a9866fffa329787378976c22ef5aa8096ea17fda6a9",
     "thumbnail": "thumbs/10_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -102,19 +102,19 @@
   {
     "number": 11,
     "file": "11_jpg.jpg",
-    "width": 1837,
-    "height": 1200,
-    "sha256": "35826474547b18cea836e76af8fc0b8ca599055dafea3f668a86b89658046164",
+    "width": 1920,
+    "height": 1254,
+    "sha256": "59c62cb2f303267553c4172ee5a4a53dd61d87814ddbaa9f629f528076cd7cb3",
     "thumbnail": "thumbs/11_jpg.jpg",
     "thumbnailWidth": 640,
-    "thumbnailHeight": 419
+    "thumbnailHeight": 418
   },
   {
     "number": 12,
     "file": "12_jpg.jpg",
-    "width": 1291,
-    "height": 1200,
-    "sha256": "e1fca42e52df786d126c2a92a404667f5068031cf72dbdd893ab724917ac5f19",
+    "width": 1920,
+    "height": 1785,
+    "sha256": "d7877d249e757211c8456c784449cd111127e5e98cd651c65320a551ed78c2f8",
     "thumbnail": "thumbs/12_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 595
@@ -122,9 +122,9 @@
   {
     "number": 13,
     "file": "13_jpg.jpg",
-    "width": 6048,
-    "height": 4024,
-    "sha256": "a52b923ebe369c62751f5cbf2717cbe8e012072e4fa7fee2db67b479edb88de5",
+    "width": 1920,
+    "height": 1277,
+    "sha256": "43165b7048fb22f179da4c36e23b89a57a4f73871903f7de426dd891e9b159f1",
     "thumbnail": "thumbs/13_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 426
@@ -132,9 +132,9 @@
   {
     "number": 14,
     "file": "14_jpg.jpg",
-    "width": 6048,
-    "height": 4024,
-    "sha256": "8aec16507121ad9b6235639d8d20c76011be5c03abd768f57c3672a10076caad",
+    "width": 1920,
+    "height": 1277,
+    "sha256": "83807343d02424575279bb61762ed4e54fa765b4b95fc342e8029a1cf26de64d",
     "thumbnail": "thumbs/14_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 426
@@ -142,9 +142,9 @@
   {
     "number": 15,
     "file": "15_jpg.jpg",
-    "width": 4024,
-    "height": 6048,
-    "sha256": "8333f9acaaa77b6f9af56e0695d788ff3d1acb8be0deeaedf0c44f317713bbda",
+    "width": 1920,
+    "height": 2886,
+    "sha256": "4a85e6c600b2fb5ece45f86814571e8271a10dfba48c27f84c56f4035c1c934e",
     "thumbnail": "thumbs/15_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 962
@@ -152,9 +152,9 @@
   {
     "number": 16,
     "file": "16_jpg.jpg",
-    "width": 1800,
-    "height": 1200,
-    "sha256": "a568717e5b5cb558834d44088898c8e872c9168eecb094ef0841aba9674084a7",
+    "width": 1920,
+    "height": 1280,
+    "sha256": "8259a49938b9fca03310dea34049fa52bb31fbab9a04872ec1846a43837fb907",
     "thumbnail": "thumbs/16_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 427
@@ -162,9 +162,9 @@
   {
     "number": 17,
     "file": "17_jpg.jpg",
-    "width": 1804,
-    "height": 1200,
-    "sha256": "3fad934571464368b1f8a4fc202c87857894cd7581d77c1dba2d62d1d76b12ef",
+    "width": 1920,
+    "height": 1277,
+    "sha256": "c0572eae09c4de0209e0e36f84efec2fba3eaf8d23031b9cacff06183cefd7ac",
     "thumbnail": "thumbs/17_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 426
@@ -172,9 +172,9 @@
   {
     "number": 18,
     "file": "18_jpg.jpg",
-    "width": 6048,
-    "height": 4024,
-    "sha256": "c5f77044fff034c57b2fb7359047d417ba54fcece0ffd94c6cf9e0fbef6d8d08",
+    "width": 1920,
+    "height": 1277,
+    "sha256": "e6ff792c58a8377959e13326c0c77dd33c54daf038220f446dc77b4889df0fb5",
     "thumbnail": "thumbs/18_jpg.jpg",
     "thumbnailWidth": 640,
     "thumbnailHeight": 426
@@ -182,11 +182,11 @@
   {
     "number": 19,
     "file": "19_jpg.jpg",
-    "width": 1920,
-    "height": 844,
-    "sha256": "3c0b14fe641e4765796d8c93bedd54eb1d96eb34a556444cef0f9f009cbcdadf",
+    "width": 2457,
+    "height": 1080,
+    "sha256": "28d17d9779a5405601405188d97688f298525ad10d7f8e34cf9360fcf5c0eb69",
     "thumbnail": "thumbs/19_jpg.jpg",
     "thumbnailWidth": 640,
-    "thumbnailHeight": 282
+    "thumbnailHeight": 281
   }
 ]

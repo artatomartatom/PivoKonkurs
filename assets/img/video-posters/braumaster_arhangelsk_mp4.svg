@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540" role="img" aria-labelledby="title desc">
+<title id="title">БрауМастер (Архангельская обл.)</title><desc id="desc">Оформленная обложка видео, не кадр из видеозаписи.</desc>
+<defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#31302c"/><stop offset="1" stop-color="#141619"/></linearGradient><linearGradient id="gold"><stop stop-color="#eabe58"/><stop offset="1" stop-color="#af7925"/></linearGradient></defs>
+<rect width="960" height="540" fill="url(#bg)"/>
+<circle cx="940" cy="70" r="222" fill="none" stroke="#d9ad4a" stroke-width="2" opacity=".17"/><circle cx="940" cy="70" r="190" fill="none" stroke="#d9ad4a" stroke-width="20" opacity=".05"/>
+<path d="M0 539H960M0 0V540" stroke="url(#gold)" stroke-width="12"/>
+<path d="M60 104H645" stroke="#eabe58" opacity=".35"/>
+<g font-family="Arial, sans-serif"><text x="60" y="76" fill="#eabe58" font-size="48" font-weight="700">РОСГЛАВПИВО®</text>
+<text fill="#fffcf4" font-size="62" font-weight="700"><tspan x="60" y="238">БрауМастер</tspan></text>
+<text x="60" y="318" fill="#d9cfb9" font-size="48">Архангельская обл.</text>
+<text x="60" y="160" fill="#eabe58" font-size="48">Видеорепортаж</text></g>
+<circle cx="820" cy="248" r="78" fill="url(#gold)"/><circle cx="820" cy="248" r="92" fill="none" stroke="#eabe58" opacity=".3"/>
+<path d="M800 211L853 248L800 285Z" fill="#252522"/>
+</svg>

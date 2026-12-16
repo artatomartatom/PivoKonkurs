@@ -1,0 +1,68 @@
+[
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/2025_nagrazhdenie_rgp_s_visshimi_mp4.mp4",
+    "title": "Видео с награждения 2026",
+    "poster": "assets/img/video-posters/2025_nagrazhdenie_rgp_s_visshimi_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/2026_noch_pobediteley_mp4.mp4",
+    "title": "Ночь победителей 2026",
+    "poster": "assets/img/video-posters/2026_noch_pobediteley_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/2025_nagrazhdenie_rgp_mp4.mp4",
+    "title": "Видео с награждения 2025",
+    "poster": "assets/img/video-posters/2025_nagrazhdenie_rgp_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/2025_noch_pobediteley_mp4.mp4",
+    "title": "Ночь победителей 2025",
+    "poster": "assets/img/video-posters/2025_noch_pobediteley_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/agrofirma_fat_rso-alaniia_mp4.mp4",
+    "title": "Агрофирма ФАТ (РСО — Алания)",
+    "poster": "assets/img/video-posters/agrofirma_fat_rso-alaniia_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/antarium_murmansk_mp4.mp4",
+    "title": "Антариум (Мурманск)",
+    "poster": "assets/img/video-posters/antarium_murmansk_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/braumaster_arhangelsk_mp4.mp4",
+    "title": "БрауМастер (Архангельская обл.)",
+    "poster": "assets/img/video-posters/braumaster_arhangelsk_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/briuver_i_tatishchev_samar_mp4.mp4",
+    "title": "Брювер и Татищев (Самарская обл.)",
+    "poster": "assets/img/video-posters/briuver_i_tatishchev_samar_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/gustav-gustav_habarovsk_intervyu_mp4.mp4",
+    "title": "Густав-Густав (Хабаровск) — интервью",
+    "poster": "assets/img/video-posters/gustav-gustav_habarovsk_intervyu_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/gustav-gustav_habarovsk_reportazh_mp4.mp4",
+    "title": "Густав-Густав (Хабаровск) — репортаж",
+    "poster": "assets/img/video-posters/gustav-gustav_habarovsk_reportazh_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/suzdalskiy_pivovar_vladimir_mp4.mp4",
+    "title": "Суздальский пивовар (Владимирская обл.)",
+    "poster": "assets/img/video-posters/suzdalskiy_pivovar_vladimir_mp4.svg",
+    "kind": "editorial"
+  }
+]

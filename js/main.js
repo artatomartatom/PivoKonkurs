@@ -617,7 +617,7 @@ if (document.readyState === 'loading') {
   var current = 1;
   var thumbsBuilt = false;
 
-  function filename(i) { return String(i).padStart(2, '0') + '_jpg.jpg'; }
+  function filename(i) { return String(i).padStart(2, '0') + '_jpg.jpg?v=2'; }
   function big(i) { return 'assets/img/gallery/' + filename(i); }
   function small(i) { return 'assets/img/gallery/thumbs/' + filename(i); }
 

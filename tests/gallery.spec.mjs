@@ -43,8 +43,8 @@ test('галерея: любой кадр, оригинал, полный цик
   const dialog = page.getByRole('dialog', { name: 'Просмотр фотогалереи' });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-photo-counter]')).toHaveText('Фото 10');
-  await expect(dialog.locator('[data-photo-image]')).toHaveAttribute('src', /10_jpg\.jpg$/);
-  await expect(dialog.getByRole('link', { name: 'Открыть оригинал ↗' })).toHaveAttribute('href', /10_jpg\.jpg$/);
+  await expect(dialog.locator('[data-photo-image]')).toHaveAttribute('src', /10_jpg\.jpg\?v=2$/);
+  await expect(dialog.getByRole('link', { name: 'Открыть оригинал ↗' })).toHaveAttribute('href', /10_jpg\.jpg\?v=2$/);
   await expect(dialog.getByRole('button', { name: 'Закрыть просмотр' })).toBeFocused();
   for (let i = 1; i <= 19; i++) {
     await page.keyboard.press('ArrowRight');
@@ -89,7 +89,7 @@ test('галерея: свайпы, замыкание 19 → 1 и отсутс�
 });
 
 test('галерея: ошибка загрузки не блокирует переключение', async ({ page }) => {
-  await page.route('**/gallery/02_jpg.jpg', route => route.abort());
+  await page.route('**/gallery/02_jpg.jpg?v=2', route => route.abort());
   await page.goto('/gallery.html');
   await page.locator('#photo-2').click();
   await expect(page.locator('[data-photo-notice]')).toBeVisible();
@@ -148,7 +148,7 @@ test('галерея: без JavaScript все фотографии доступ
   await page.goto('http://127.0.0.1:3000/gallery.html');
   await expect(page.locator('[data-photo]')).toHaveCount(19);
   await page.locator('#photo-19').click();
-  await expect(page).toHaveURL(/19_jpg\.jpg$/);
+  await expect(page).toHaveURL(/19_jpg\.jpg\?v=2$/);
   await context.close();
 });
 
@@ -170,14 +170,14 @@ test('галерея: только 19 предоставленных ориги�
 test('галерея на главной: новая подборка, все 19 кадров в просмотрщике, без общего количества', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('[data-gallery-open]')).toHaveCount(8);
-  await expect(page.locator('[data-gallery-open="1"] img')).toHaveAttribute('src', 'assets/img/gallery/thumbs/01_jpg.jpg');
+  await expect(page.locator('[data-gallery-open="1"] img')).toHaveAttribute('src', 'assets/img/gallery/thumbs/01_jpg.jpg?v=2');
   await page.locator('[data-gallery-open="1"]').click();
   const viewer = page.locator('[data-lightbox]');
   await expect(viewer).toHaveAttribute('aria-hidden', 'false');
   await expect(viewer.locator('[data-lb-go]')).toHaveCount(19);
   await expect(viewer.locator('[data-lb-counter]')).toHaveText('Фото 1');
   await viewer.locator('[data-lb-go="19"]').click();
-  await expect(viewer.locator('[data-lb-img]')).toHaveAttribute('src', 'assets/img/gallery/19_jpg.jpg');
+  await expect(viewer.locator('[data-lb-img]')).toHaveAttribute('src', 'assets/img/gallery/19_jpg.jpg?v=2');
   await expect(viewer.locator('[data-lb-counter]')).toHaveText('Фото 19');
   await expect(viewer.locator('[data-lb-img]')).toHaveAttribute('alt', 'Фото конкурса 19');
   await page.waitForFunction(() => document.querySelector('[data-lb-img]').naturalWidth > 0);
