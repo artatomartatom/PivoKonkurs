@@ -5936,3 +5936,19 @@ a.info-row__val:hover {
   .media-card h3, .docs-combined h3 { font-size: max(var(--atom-min-text), 2.4rem); }
   .media-card > p, .media-player__error, .docs-combined p, .docs-combined a, .media-card__actions a, .media-player__link { font-size: max(var(--atom-min-text), 1.8rem); }
 }
+
+/* Separate call and copy actions: no nested interactive elements or layout shifts. */
+.phone-copy-group { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .7rem; max-width: 100%; vertical-align: middle; }
+.phone-copy-group > a[href^="tel:"] { white-space: nowrap; user-select: text; }
+.phone-copy-group--right { justify-self: end; justify-content: flex-end; }
+.phone-copy { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 32px; height: 32px; padding: 6px; border: 1px solid currentColor; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; font: inherit; font-size: max(var(--atom-min-text), 12px); line-height: 1; }
+.phone-copy svg { display: block; width: 18px; height: 18px; }
+.phone-copy:hover, .phone-copy.is-copied { color: #272827; background: var(--c-gold); border-color: var(--c-gold); }
+.phone-copy:focus-visible { outline: 2px solid var(--c-gold); outline-offset: 3px; }
+.phone-copy[hidden], .copy[hidden] { display: none; }
+.copy-status { position: fixed; z-index: 20000; bottom: 24px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px 18px; border: 1px solid #dfb351; border-radius: 8px; background: #242529; color: #fff; font-family: 'Ruda', system-ui, sans-serif; font-size: max(var(--atom-min-text), 14px); line-height: 1.5; text-align: center; opacity: 0; pointer-events: none; }
+.copy-status.is-visible { opacity: 1; }
+@media (pointer: coarse) { .phone-copy { width: 44px; height: 44px; } }
+@media (max-width: 720px) { .phone-copy-group--right { justify-self: start; justify-content: flex-start; } }
+.header__info .phone-copy, .footer__contacts .phone-copy, .cta__actions .phone-copy, .partners-list__row .phone-copy { color: var(--c-gold); }
+.phone-copy:is(:hover, .is-copied) { color: #272827; }
