@@ -5952,3 +5952,40 @@ a.info-row__val:hover {
 @media (max-width: 720px) { .phone-copy-group--right { justify-self: start; justify-content: flex-start; } }
 .header__info .phone-copy, .footer__contacts .phone-copy, .cta__actions .phone-copy, .partners-list__row .phone-copy { color: var(--c-gold); }
 .phone-copy:is(:hover, .is-copied) { color: #272827; }
+
+/* Mobile readability: keep rem geometry, use comfortable pixel floors for text and touch targets. */
+@media (max-width: 767px) {
+  body a[href^="tel:"][href], body .header__phone-num {
+    font-size: max(22px, 3rem);
+    line-height: 1.35;
+  }
+  a[href^="tel:"] { display: inline-flex; align-items: center; min-height: 36px; }
+  .phone-copy { width: 44px; height: 44px; }
+  .info-row__line a[href^="tel:"] { overflow-wrap: normal; white-space: nowrap; }
+  .footer { padding: 40px 0 24px; font-size: 15px; line-height: 1.6; }
+  .footer__top { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-bottom: 28px; }
+  .footer .logo--footer { gap: 12px; max-width: 100%; padding-left: 16px; margin-bottom: 20px; }
+  .footer .logo__img { height: 72px; flex-shrink: 0; }
+  .footer .logo__mark { width: 72px; height: 72px; }
+  .footer .logo__flag { width: 54px; left: -16px; }
+  .footer .logo__txt { min-width: 0; gap: 8px; }
+  .footer .logo__name { font-size: 30px; line-height: 1.1; }
+  .footer .logo__label { font-size: 15px; line-height: 1.5; color: #cfc6b7; }
+  .footer__desc { font-size: 15px; line-height: 1.7; max-width: none; color: #c9c5bf; margin-bottom: 20px; }
+  .footer__nav { gap: 4px; }
+  .footer__nav-title { font-size: 16px; line-height: 1.5; margin-bottom: 8px; }
+  .footer a { display: inline-flex; align-items: center; min-height: 36px; max-width: 100%; }
+  .footer__nav a, .footer__contacts, .footer__contacts > a, .footer__contacts > span, .footer__hours, .footer__qr, .footer__bottom p, .footer__links, .footer__links a, .footer__soc .chip-link { font-size: 15px; line-height: 1.6; }
+  .footer__nav a, .footer__contacts > a, .footer__links a { padding: 5px 0; overflow-wrap: anywhere; }
+  .footer__soc { gap: 10px; }
+  .footer__soc .chip-link { min-height: 40px; height: auto; padding: 6px 10px; gap: 8px; }
+  .footer__soc .chip-link img { width: 20px; height: 20px; }
+  .footer__contacts { gap: 8px; }
+  .footer .footer__contacts a[href^="tel:"] { font-size: max(26px, 3.6rem); }
+  .footer__hours, .footer__qr, .footer__bottom p, .footer__links a { color: #c9c5bf; }
+  .footer__qr { max-width: 100%; gap: 16px; }
+  .footer__qr img { width: 110px; height: 110px; flex-shrink: 0; }
+  .footer__bottom { align-items: flex-start; gap: 20px; padding-top: 24px; padding-bottom: 64px; }
+  .footer__bottom p { max-width: 100%; }
+  .footer__links { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
