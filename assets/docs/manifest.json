@@ -1,0 +1,254 @@
+{
+  "contest": [
+    {
+      "id": "doc-council-protocol",
+      "title": "Протокол Координационного совета",
+      "group": "council",
+      "caption": "№ Пс-13/05-05 от 29.07.2026",
+      "file": "2027_protokol_soveta_260729_pdf.pdf",
+      "bytes": 198534,
+      "pages": 3,
+      "sha256": "3c61a19d550bc19fc88a784a69519a528527f4c10c2b17f3e3ca1581ae8edcd7"
+    },
+    {
+      "id": "doc-council-plan",
+      "title": "План (порядок) проведения Конкурса",
+      "group": "council",
+      "caption": "Приложение № 1 к протоколу Координационного совета",
+      "file": "2027_prilozhenie_1_pdf.pdf",
+      "bytes": 70817,
+      "pages": 3,
+      "sha256": "4c28a9e3876ce135f6e72ed8ae0ffd85c265388dc747e6d4b501b1c801f89e77"
+    },
+    {
+      "id": "doc-evaluation",
+      "title": "Порядок (формат) оценки результатов конкурса",
+      "group": "council",
+      "caption": "Приложение № 2 к протоколу Координационного совета",
+      "file": "2027_prilozhenie_2_pdf.pdf",
+      "bytes": 45646,
+      "pages": 2,
+      "sha256": "a1916015513637dcc6aa4c08796d295d9a050bf9957dd72f392b6a75299695b8"
+    },
+    {
+      "id": "doc-commission-protocol",
+      "title": "Протокол Конкурсной комиссии",
+      "group": "commission",
+      "caption": "№ КМ-1/05-05 от 25.09.2026",
+      "file": "2027_protokol_komissii_260925_pdf.pdf",
+      "bytes": 96586,
+      "pages": 1,
+      "sha256": "bd8b0cecc6868aacb86e7477ea798d89a2e85f253cecb9a0bac4938d32394634"
+    },
+    {
+      "id": "doc-regulation",
+      "title": "Положение о конкурсе",
+      "group": "commission",
+      "caption": "Приложение № 1 к протоколу Конкурсной комиссии",
+      "file": "2027_prilozhenie_1_k_protokolu_260925_pdf.pdf",
+      "bytes": 82334,
+      "pages": 7,
+      "sha256": "604b1d2336907290dab7d24e1e5c748cf3ce3882ca88f5088b40ce99ee71b71c"
+    },
+    {
+      "id": "doc-jury-rules",
+      "title": "Регламент работы Экспертного жюри",
+      "group": "commission",
+      "caption": "Приложение № 2 к протоколу Конкурсной комиссии",
+      "file": "2027_prilozhenie_2_k_protokolu_260925_pdf.pdf",
+      "bytes": 108103,
+      "pages": 12,
+      "sha256": "5406c18ad35a9261ddfe0b9bd41366b707fcf95acfecb9537465334a334b7e6d"
+    },
+    {
+      "id": "doc-delivery",
+      "title": "Регистрация и доставка продукции на конкурс",
+      "group": "commission",
+      "caption": "Приложение № 3 к протоколу Конкурсной комиссии",
+      "file": "2027_prilozhenie_3_k_protokolu_260925_pdf.pdf",
+      "bytes": 72098,
+      "pages": 4,
+      "sha256": "d0dd6edf38ebaea63a26e41141d2f1a7da053a28378d5f2ef23ba49172981d54"
+    },
+    {
+      "id": "doc-jury-consent",
+      "title": "Анкета / Согласие (для Жюри)",
+      "group": "commission",
+      "caption": "Приложение № 4 к протоколу Конкурсной комиссии",
+      "file": "2027_prilozhenie_4_k_protokolu_260925_pdf.pdf",
+      "bytes": 109268,
+      "pages": 4,
+      "sha256": "61127dd006e4b6ad25f05d393de9df12d58de9ef35ece7b43ce3024d972c3e5d"
+    },
+    {
+      "id": "doc-registration-notice",
+      "title": "Регистрационный формуляр / Уведомление РАТК",
+      "group": "commission",
+      "caption": "Приложение № 5 к протоколу Конкурсной комиссии",
+      "file": "2027_prilozhenie_5_k_protokolu_260925_pdf.pdf",
+      "bytes": 123285,
+      "pages": 3,
+      "sha256": "2e914173f2d3141dfe0920190b45bc5ec39edee1a42071b7ec6d5c2a17d80cf6"
+    },
+    {
+      "id": "doc-styles",
+      "title": "Описание категорий / стилей",
+      "group": "commission",
+      "caption": "Приложение № 6 к протоколу Конкурсной комиссии",
+      "file": "2027_prilozhenie_6_k_protokolu_260925_pdf.pdf",
+      "bytes": 218909,
+      "pages": 39,
+      "sha256": "e12817442c8ebb68e135af221e2e3a2c8398c1cf8274a3f4749e9fba97d3223a"
+    },
+    {
+      "id": "doc-commission-protocol-2",
+      "title": "Протокол Конкурсной комиссии",
+      "group": "commission",
+      "caption": "№ КМ-2/05-05 от 15.12.2026",
+      "file": "2027_protokol_km_2_pdf.pdf",
+      "bytes": 93902,
+      "pages": 1,
+      "sha256": "4df0e6c39abcaf17e970f2255346ef1d1a990febc65631ede9eebdb30bc15b2c"
+    },
+    {
+      "id": "doc-russian-fields",
+      "title": "Положение о специальной номинации «Золото российских полей»",
+      "group": "commission",
+      "caption": "Приложение к протоколу № КМ-2/05-05 от 15.12.2026",
+      "file": "2027_protokol_km_2_prilozhenie_pdf.pdf",
+      "bytes": 85593,
+      "pages": 3,
+      "sha256": "d56b4b9965b7161f848bdd6e6fb396a9a4b301df9f6a5ba6942e0f40855bed76"
+    }
+  ],
+  "winners": [
+    {
+      "year": 2026,
+      "title": "Протокол IX заседания жюри конкурса",
+      "file": "2026_protokol_pdf.pdf",
+      "bytes": 402280,
+      "pages": 5,
+      "sha256": "f78a0a59f3a5e25ed166f550c7528e57b33083755c80c90c98f8bac4655d2484"
+    },
+    {
+      "year": 2025,
+      "title": "Протокол VIII заседания жюри конкурса",
+      "file": "2025_protokol_pdf.pdf",
+      "bytes": 585260,
+      "pages": 18,
+      "sha256": "d78292c31a4ac750df1d78a1ddaf6df99e12e1c5cce1271d3339a21a470f4be5"
+    },
+    {
+      "year": 2024,
+      "title": "Протокол VII заседания жюри конкурса",
+      "file": "2024_protokol_pdf.pdf",
+      "bytes": 721407,
+      "pages": 16,
+      "sha256": "8e1eda22a60f7e29937d5c739d74e177d59d7e49d904a01b19f6e027c5e4667c"
+    },
+    {
+      "year": 2023,
+      "title": "Протокол VI заседания жюри конкурса",
+      "file": "2023_protokol_pdf.pdf",
+      "bytes": 439975,
+      "pages": 15,
+      "sha256": "da18ab5478a869530930bb37f8ba0e85a7106219298740ba1c6bddebc324f674"
+    },
+    {
+      "year": 2021,
+      "title": "Протокол V заседания жюри конкурса",
+      "file": "2021_protokol_pdf.pdf",
+      "bytes": 2431648,
+      "pages": 14,
+      "sha256": "170f44976e564bef6038ed097d52d18431eeeb65c9b2c4e7fdfa5fac52486cb8"
+    },
+    {
+      "year": 2020,
+      "title": "Протокол IV заседания жюри конкурса",
+      "file": "2020_protokol_pdf.pdf",
+      "bytes": 333044,
+      "pages": 14,
+      "sha256": "9f3336dd72143e15cb82ec1f90c865456bbdb2c0fff3171855dba097ec8b87e6"
+    },
+    {
+      "year": 2019,
+      "title": "Протокол III заседания жюри конкурса",
+      "file": "2019_protokol_pdf.pdf",
+      "bytes": 314650,
+      "pages": 11,
+      "sha256": "1ca6f92deb4d7bd8fef1ae356cb8efdb90f20cecb0879c0daa6369df35cd9459"
+    },
+    {
+      "year": 2018,
+      "title": "Протокол II заседания жюри конкурса",
+      "file": "2018_protokol_pdf.pdf",
+      "bytes": 1200054,
+      "pages": 8,
+      "sha256": "80536db1cbde5dc2a2213cc23708c4e60f2c1f90164f8ac7a61d6ab28535e6c0"
+    },
+    {
+      "year": 2017,
+      "title": "Протокол I заседания жюри конкурса",
+      "file": "2017_protokol_pdf.pdf",
+      "bytes": 374175,
+      "pages": 7,
+      "sha256": "f1d28474cadbca12b2801eb3202086bab7df1e41c43c3d31fb0686e905f16979"
+    }
+  ],
+  "policy": {
+    "title": "Политика обработки персональных данных",
+    "file": "policy_pdf.pdf",
+    "bytes": 116832,
+    "pages": 9,
+    "sha256": "84b0420a726a9f5d1a0aff1acf028a21910307c547a5b37698f48ffdc532c6bd"
+  },
+  "combined": {
+    "title": "Все документы «Главное пиво России 2027»",
+    "file": "2027_vse_dokumenti_glavnoe_pivo_rossii_pdf.pdf",
+    "bytes": 620877,
+    "pages": 74,
+    "sha256": "1a6b924a151f1c712b5b8d7a62e34d00cfe9307ec12f92288683d729e1aac237"
+  },
+  "articles": [
+    {
+      "year": 2017,
+      "title": "Статьи о победителях 2017",
+      "file": "2017_stati_pdf.pdf",
+      "bytes": 1276075,
+      "pages": 14,
+      "sha256": "ec6371937766b695a03460fb24c7cb0d67ae5dfc515c34f4ced1127bcf1c617e"
+    },
+    {
+      "year": 2018,
+      "title": "Статьи о победителях 2018",
+      "file": "2018_stati_pdf.pdf",
+      "bytes": 763309,
+      "pages": 10,
+      "sha256": "e7f6d9214b9f58c0bd105cd26183851e0f641227557007211e6e49c4f0ce6457"
+    },
+    {
+      "year": 2019,
+      "title": "Статьи о победителях 2019",
+      "file": "2019_stati_pdf.pdf",
+      "bytes": 716210,
+      "pages": 11,
+      "sha256": "00bbd5564ff11c268fb3662a25c4eeb4ae4483ef54547f4c994233b8295fcd2b"
+    }
+  ],
+  "presentations": [
+    {
+      "title": "Презентация конкурса",
+      "file": "prezentatciya_konkurs_2027_rosglavpivo_pdf.pdf",
+      "bytes": 8715733,
+      "pages": 23,
+      "sha256": "51c9758da0660bb4c01487610395d2cddbd9f432ba31b6f6a18c78c4ecc7f66a"
+    },
+    {
+      "title": "Маркетинговые преимущества участия в конкурсе",
+      "file": "prezentatciya_marketing_rosglavpivo_pdf.pdf",
+      "bytes": 106852,
+      "pages": 12,
+      "sha256": "e974537e7d614f3bc6a4e3f835d8d9bf4a7a02a184be32b22d98b970bad6d1ba"
+    }
+  ]
+}

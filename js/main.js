@@ -540,7 +540,7 @@ if (document.readyState === 'loading') {
 })();
 
 /* ---------------------------------------------------------------
-   Галерея: просмотрщик с листанием (92 кадра)
+   Галерея: просмотрщик нового фотоархива
 ---------------------------------------------------------------- */
 (function () {
   var lb = document.querySelector('[data-lightbox]');
@@ -549,12 +549,13 @@ if (document.readyState === 'loading') {
   var img = lb.querySelector('[data-lb-img]');
   var counter = lb.querySelector('[data-lb-counter]');
   var thumbs = lb.querySelector('[data-lb-thumbs]');
-  var TOTAL = 92;
+  var TOTAL = Number(lb.getAttribute('data-photo-count')) || 19;
   var current = 1;
   var thumbsBuilt = false;
 
-  function big(i) { return 'assets/img/gallery/' + i + '-big.jpg'; }
-  function small(i) { return 'assets/img/gallery/' + i + '.jpg'; }
+  function filename(i) { return String(i).padStart(2, '0') + '_jpg.jpg'; }
+  function big(i) { return 'assets/img/gallery/' + filename(i); }
+  function small(i) { return 'assets/img/gallery/thumbs/' + filename(i); }
 
   function buildThumbs() {
     if (thumbsBuilt) return;
@@ -580,9 +581,9 @@ if (document.readyState === 'loading') {
     current = Math.min(TOTAL, Math.max(1, i));
     img.classList.remove('is-ready');
     img.src = big(current);
-    img.alt = 'Фото конкурса ' + current + ' из ' + TOTAL;
+    img.alt = 'Фото конкурса ' + current;
     if (img.complete) img.classList.add('is-ready');
-    counter.textContent = current + ' / ' + TOTAL;
+    counter.textContent = 'Фото ' + current;
     var act = thumbs.querySelector('.is-active');
     if (act) act.classList.remove('is-active');
     var next = thumbs.querySelector('[data-lb-go="' + current + '"]');

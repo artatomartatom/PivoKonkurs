@@ -37,29 +37,6 @@
     if (target) focusTarget(target);
   }
 
-  var dialog = document.querySelector('[data-faq-dialog]');
-  var previousFocus;
-  var previousOverflow;
-  document.querySelectorAll('[data-faq-material]').forEach(function (button) {
-    button.addEventListener('click', function () {
-      previousFocus = button;
-      previousOverflow = document.body.style.overflow;
-      document.querySelector('[data-material-title]').textContent = button.getAttribute('data-faq-material');
-      document.querySelector('[data-material-type]').textContent = 'Материалы конкурса';
-      document.querySelector('[data-material-note]').textContent = 'Файл пока не опубликован. Уточнить доступность документа можно в оргкомитете конкурса.';
-      dialog.showModal();
-      document.body.style.overflow = 'hidden';
-    });
-  });
-  dialog.addEventListener('click', function (event) {
-    var box = dialog.getBoundingClientRect();
-    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
-  });
-  dialog.addEventListener('close', function () {
-    document.body.style.overflow = previousOverflow || '';
-    if (previousFocus) previousFocus.focus({ preventScroll: true });
-  });
-
   var pageUrl = window.location.href.split('#')[0];
   var text = 'Вопрос-ответ конкурса РОСГЛАВПИВО® — Главное Пиво России';
   document.querySelector('[data-share-telegram]').href = 'https://t.me/share/url?url=' + encodeURIComponent(pageUrl) + '&text=' + encodeURIComponent(text);

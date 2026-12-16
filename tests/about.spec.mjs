@@ -49,18 +49,16 @@ test('категории открываются мышью и клавиатур
   await expect(button).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('окно материала, Escape, возврат фокуса и отсутствие фиктивного скачивания', async ({ page }) => {
+test('презентации: опубликованные PDF, отдельное скачивание и баннер РАТК', async ({ page }) => {
   await page.goto('/about.html');
-  const open = page.locator('.about-media-card').first().getByRole('button', { name: 'Открыть ↗', exact: true });
-  await open.click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('heading')).toHaveText('Презентация конкурса');
-  await expect(dialog).toContainText('Материал пока не опубликован');
-  await page.keyboard.press('Escape');
-  await expect(dialog).not.toBeVisible();
-  await expect(open).toBeFocused();
-  await expect(page.locator('.about-media-card').first().getByRole('button', { name: 'Скачать ↓' })).toBeDisabled();
+  await expect(page.locator('.about-media-card a.about-media-card__image')).toHaveCount(3);
+  await expect(page.locator('.about-media-card [disabled]')).toHaveCount(0);
+  for (const card of await page.locator('.about-media-card').all()) await expect(card).not.toContainText('Материал пока не опубликован');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'), page.locator('.about-media-card').first().getByRole('link', { name: 'Скачать ↓' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('prezentatciya_konkurs_2027_rosglavpivo_pdf.pdf');
+  await expect(page.locator('.about-media-card').nth(1).getByRole('link', { name: 'Открыть ↗' })).toHaveAttribute('href', 'https://pivo-kon.test.artatom.ru/assets/prezentatciya_smi_rosglavpivo_pdf.pdf');
   await expect(page.locator('.ratk-banner')).toHaveAttribute('href', 'https://fsrar.gov.ru/konkurs_glavnoe_pivo_rossii_2027');
 });
 
