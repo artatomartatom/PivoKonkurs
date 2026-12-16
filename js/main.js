@@ -440,32 +440,96 @@ if (document.readyState === 'loading') {
 /* ---------------------------------------------------------------
    Копирование контактов в буфер обмена
 ---------------------------------------------------------------- */
-[].forEach.call(document.querySelectorAll('[data-copy]'), function (btn) {
-  btn.addEventListener('click', function () {
-    var text = btn.getAttribute('data-copy');
-    var done = function () {
-      var old = btn.getAttribute('data-label') || btn.textContent;
-      btn.classList.add('is-copied');
-      btn.textContent = 'Скопировано';
-      setTimeout(function () {
-        btn.classList.remove('is-copied');
-        btn.textContent = old;
-      }, 1800);
-    };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, function () {});
-    } else {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); done(); } catch (e) {}
-      document.body.removeChild(ta);
+(function () {
+  'use strict';
+  var status = document.createElement('div');
+  status.className = 'copy-status';
+  status.setAttribute('role', 'status');
+  status.setAttribute('aria-live', 'polite');
+  status.setAttribute('aria-atomic', 'true');
+  document.body.appendChild(status);
+  var statusTimer;
+
+  function announce(message) {
+    clearTimeout(statusTimer);
+    status.textContent = message;
+    status.classList.add('is-visible');
+    statusTimer = setTimeout(function () {
+      status.classList.remove('is-visible');
+      status.textContent = '';
+    }, 3500);
+  }
+
+  function legacyCopy(text) {
+    var active = document.activeElement;
+    var selection = window.getSelection();
+    var ranges = [];
+    if (selection) {
+      for (var i = 0; i < selection.rangeCount; i++) ranges.push(selection.getRangeAt(i).cloneRange());
     }
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.readOnly = true;
+    textarea.setAttribute('tabindex', '-1');
+    textarea.setAttribute('aria-hidden', 'true');
+    textarea.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px;pointer-events:none';
+    document.body.appendChild(textarea);
+    var copied = false;
+    try {
+      textarea.focus({ preventScroll: true });
+      textarea.select();
+      textarea.setSelectionRange(0, text.length);
+      copied = document.execCommand('copy');
+    } catch (error) { /* A manual copy prompt remains available below. */ }
+    textarea.remove();
+    if (active && active.isConnected) active.focus({ preventScroll: true });
+    if (selection) {
+      selection.removeAllRanges();
+      ranges.forEach(function (range) { selection.addRange(range); });
+    }
+    return copied;
+  }
+
+  document.querySelectorAll('[data-copy]').forEach(function (button) {
+    button.hidden = false;
+    var originalLabel = button.textContent;
+    var originalTitle = button.getAttribute('title');
+    var resetTimer;
+    var busy = false;
+    button.addEventListener('click', async function () {
+      if (busy) return;
+      busy = true;
+      var text = button.getAttribute('data-copy');
+      var copied = false;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        }
+      } catch (error) { /* Clipboard permissions may be denied; try the selection fallback. */ }
+      if (!copied) copied = legacyCopy(text);
+      busy = false;
+      if (!copied) {
+        announce('Автоматическое копирование недоступно. Скопируйте текст из открывшегося окна.');
+        window.prompt('Выделите и скопируйте текст:', text);
+        return;
+      }
+      var phone = text === '8 800 201-72-26';
+      announce(phone ? 'Номер скопирован' : 'Скопировано');
+      clearTimeout(resetTimer);
+      button.classList.add('is-copied');
+      button.setAttribute('title', phone ? 'Номер скопирован' : 'Скопировано');
+      // Icon buttons keep their width; the existing text buttons retain their familiar feedback.
+      if (!button.classList.contains('phone-copy')) button.textContent = 'Скопировано';
+      resetTimer = setTimeout(function () {
+        button.classList.remove('is-copied');
+        if (originalTitle === null) button.removeAttribute('title');
+        else button.setAttribute('title', originalTitle);
+        if (!button.classList.contains('phone-copy')) button.textContent = originalLabel;
+      }, 1800);
+    });
   });
-});
+})();
 
 /* ---------------------------------------------------------------
    Яндекс SmartCaptcha — подключается по sitekey.
