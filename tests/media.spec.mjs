@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 
 const base = 'https://pivo-kon.test.artatom.ru/assets/';
 const reports = [
+  ['Chester Pub Brewery — видеорепортаж о победителе конкурса «РОСГЛАВПИВО R — 2020»', 'chester_pub_brewery_pobeditel_r_2020_mp4.mp4'],
   ['«Честер Паб» (г. Орёл)', 'chester_pab_oryol_mp4.mp4'],
   ['Пивовар Виталий Болтинов (г. Тула)', 'pivovar_boltinov_tula_mp4.mp4'],
   ['Агрофирма ФАТ (РСО — Алания)', 'agrofirma_fat_rso-alaniia_mp4.mp4'],
@@ -20,11 +21,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('медиа: девять видеорепортажей с точными URL и без предварительного скачивания', async ({ page }) => {
+test('медиа: десять видеорепортажей с точными URL и без предварительного скачивания', async ({ page }) => {
   const mediaRequests = [];
   await page.route(base + '**', route => { mediaRequests.push(route.request().url()); return route.abort(); });
   await page.goto('/gallery.html');
-  await expect(page.locator('#video-reports video')).toHaveCount(9);
+  await expect(page.locator('#video-reports video')).toHaveCount(10);
   for (const [title, file] of reports) {
     const video = page.locator('video[aria-label="' + title + '"]');
     await expect(video).toHaveAttribute('src', base + file);
