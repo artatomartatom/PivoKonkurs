@@ -124,7 +124,7 @@ for (const width of [320, 390, 1440]) {
     const images = page.locator('.about-media-card__image img');
     const sources = [
       'assets/img/presentations/contest-first-slide.jpg',
-      'assets/img/gallery/thumbs/01_jpg.jpg?v=2',
+      'assets/img/presentations/media-awards-cover.jpg',
       'assets/img/presentations/marketing-first-slide.jpg',
     ];
     for (let i = 0; i < sources.length; i++) {
