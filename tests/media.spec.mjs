@@ -53,15 +53,20 @@ test('медиа: ошибка загрузки видна, ссылка ост�
   })).toBe(1);
 });
 
-test('медиа: три статьи и общий PDF открываются и скачиваются, приложения КМ-2 в правой колонке', async ({ page }) => {
+test('медиа: четыре статьи от новых к старым и общий PDF открываются и скачиваются, приложения КМ-2 в правой колонке', async ({ page }) => {
   await page.goto('/gallery.html');
-  for (const year of [2017, 2018, 2019]) {
+  await expect(page.locator('#winner-articles h3')).toHaveText([
+    'Статьи о победителях 2025', 'Статьи о победителях 2019',
+    'Статьи о победителях 2018', 'Статьи о победителях 2017',
+  ]);
+  for (const year of [2025, 2019, 2018, 2017]) {
+    const filename = year === 2025 ? '2025_statya_o_pobeditelyah_pdf.pdf' : year + '_stati_pdf.pdf';
     const open = page.getByRole('link', { name: 'Открыть PDF: Статьи о победителях ' + year, exact: true });
-    await expect(open).toHaveAttribute('href', 'assets/docs/' + year + '_stati_pdf.pdf');
+    await expect(open).toHaveAttribute('href', 'assets/docs/' + filename);
     const [download] = await Promise.all([
       page.waitForEvent('download'), page.getByRole('link', { name: 'Скачать PDF: Статьи о победителях ' + year, exact: true }).click(),
     ]);
-    expect(download.suggestedFilename()).toBe(year + '_stati_pdf.pdf');
+    expect(download.suggestedFilename()).toBe(filename);
   }
   for (const file of ['index', 'faq', 'awards', 'registration']) {
     await page.goto('/' + file + '.html');
