@@ -57,9 +57,9 @@ test('десктоп: прежние размеры подвала и телеф
   await expect(page.locator('.cta__phone')).toHaveCSS('font-size', '20px');
 });
 
-test('превью: все 11 видео имеют отдельные локальные обложки, не требуют загрузки MP4', async ({ page, request }) => {
-  expect(posters).toHaveLength(11);
-  expect(new Set(posters.map(p => p.poster)).size).toBe(11);
+test('превью: все 13 видео имеют отдельные локальные обложки, не требуют загрузки MP4', async ({ page, request }) => {
+  expect(posters).toHaveLength(13);
+  expect(new Set(posters.map(p => p.poster)).size).toBe(13);
   const requests = [];
   await page.route('https://pivo-kon.test.artatom.ru/assets/**', route => { requests.push(route.request().url()); return route.abort(); });
   let count = 0;
@@ -86,7 +86,7 @@ test('превью: все 11 видео имеют отдельные лока�
 
     }
   }
-  expect(count).toBe(11);
+  expect(count).toBe(13);
   expect(requests).toEqual([]);
 });
 
