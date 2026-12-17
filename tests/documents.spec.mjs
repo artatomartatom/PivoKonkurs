@@ -6,8 +6,10 @@ import { execFileSync } from 'node:child_process';
 const manifest = JSON.parse(await readFile('assets/docs/manifest.json', 'utf8'));
 const documents = [...manifest.contest, ...manifest.winners, manifest.policy, manifest.combined, ...manifest.articles, ...manifest.presentations];
 
-test('PDF: все 28 оригиналов соответствуют размеру и SHA-256 в манифесте', async ({ request }) => {
+test('PDF: все 29 оригиналов соответствуют размеру и SHA-256 в манифесте', async ({ request }) => {
   expect(manifest.contest).toHaveLength(12);
+  expect(documents).toHaveLength(29);
+  expect(manifest.articles.map(d => d.year)).toEqual([2025, 2019, 2018, 2017]);
   expect(manifest.winners.map(d => d.year)).toEqual([2026, 2025, 2024, 2023, 2021, 2020, 2019, 2018, 2017]);
   expect((await readdir('assets/docs')).filter(f => f.endsWith('.pdf')).sort()).toEqual(documents.map(d => d.file).sort());
   for (const item of documents) {

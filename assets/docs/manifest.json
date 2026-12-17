@@ -211,12 +211,20 @@
   },
   "articles": [
     {
-      "year": 2017,
-      "title": "Статьи о победителях 2017",
-      "file": "2017_stati_pdf.pdf",
-      "bytes": 1276075,
-      "pages": 14,
-      "sha256": "ec6371937766b695a03460fb24c7cb0d67ae5dfc515c34f4ced1127bcf1c617e"
+      "year": 2025,
+      "title": "Статьи о победителях 2025",
+      "file": "2025_statya_o_pobeditelyah_pdf.pdf",
+      "bytes": 3595247,
+      "pages": 3,
+      "sha256": "1dc4f738fb18cb1c158f5451ed10b48a2603b304f55b098c7bb2ce92f9b11e3c"
+    },
+    {
+      "year": 2019,
+      "title": "Статьи о победителях 2019",
+      "file": "2019_stati_pdf.pdf",
+      "bytes": 716210,
+      "pages": 11,
+      "sha256": "00bbd5564ff11c268fb3662a25c4eeb4ae4483ef54547f4c994233b8295fcd2b"
     },
     {
       "year": 2018,
@@ -227,12 +235,12 @@
       "sha256": "e7f6d9214b9f58c0bd105cd26183851e0f641227557007211e6e49c4f0ce6457"
     },
     {
-      "year": 2019,
-      "title": "Статьи о победителях 2019",
-      "file": "2019_stati_pdf.pdf",
-      "bytes": 716210,
-      "pages": 11,
-      "sha256": "00bbd5564ff11c268fb3662a25c4eeb4ae4483ef54547f4c994233b8295fcd2b"
+      "year": 2017,
+      "title": "Статьи о победителях 2017",
+      "file": "2017_stati_pdf.pdf",
+      "bytes": 1276075,
+      "pages": 14,
+      "sha256": "ec6371937766b695a03460fb24c7cb0d67ae5dfc515c34f4ced1127bcf1c617e"
     }
   ],
   "presentations": [
