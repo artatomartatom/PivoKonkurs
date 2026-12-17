@@ -9,7 +9,13 @@ if (have_posts()) {
         the_post();
         if (function_exists('rgp_render')) {
             // Imported layouts are saved by trusted site administrators only.
-            echo rgp_render(get_the_content()); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            if (get_post_meta(get_the_ID(), '_rgp_managed', true)) {
+                echo rgp_render(get_the_content());
+            } else {
+                echo rgp_render('[rgp_header]') . '<main id="top" class="section"><div class="wrap"><h1>' . esc_html(get_the_title()) . '</h1>';
+                echo apply_filters('the_content', get_the_content());
+                echo '</div></main>' . rgp_render('[rgp_footer]');
+            } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         } else {
             echo '<p>Для работы сайта активируйте плагин RGP Site.</p>';
         }

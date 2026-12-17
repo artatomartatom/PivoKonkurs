@@ -62,6 +62,15 @@ p=THEME/'js/registration.js';s=p.read_text();s=s.replace('    // Только д
       var item = document.createElement('li'); item.textContent = error.message;
       errorsList.appendChild(item); focusAndScroll(errorBox);
     });''');p.write_text(s)
+# Page activation scripts must recognize canonical WordPress URLs, not .html aliases.
+for script in (THEME/'js').glob('*.js'):
+    text=script.read_text()
+    text=re.sub(r"link\.getAttribute\('href'\) === '([a-z]+)\.html'", lambda m: "new URL(link.href).pathname.replace(/\\/$/, '').endsWith('/"+m[1]+"')", text)
+    text=text.replace('header.offsetHeight', '(header ? header.offsetHeight : 0)')
+    text=text.replace("var form = document.getElementById('entryForm');", "var form = document.getElementById('entryForm'); if (!form) return;")
+    text=re.sub(r"(var dialog = document\.querySelector\([^;]+;)(?! if)", r"\1 if (!dialog) return;", text)
+    text=text.replace('if (slider) {', "if (slider && slider.querySelector('[data-slide]')) {")
+    script.write_text(text)
 # Fail closed if future static edits break a migration replacement.
 by_slug = {page['slug']: page['content'] for page in seed['pages']}
 assert len(by_slug) == 10

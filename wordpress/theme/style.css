@@ -1,7 +1,7 @@
 /*
 Theme Name: РОСГЛАВПИВО
 Description: Сохранённый дизайн конкурса с управлением контентом через плагин RGP Site.
-Version: 1.0.0
+Version: 2.0.0
 Requires at least: 6.6
 Requires PHP: 8.1
 License: GPL-2.0-or-later
@@ -10,3 +10,10 @@ Text Domain: rosglavpivo
 .rgp-hp { position: absolute !important; left: -10000px !important; width: 1px; height: 1px; overflow: hidden; }
 .rgp-mail-status { padding: 14px; margin: 14px 0; font-size: max(14px, 1.6rem); line-height: 1.6; border: 1px solid #b79043; }
 .rgp-mail-status[hidden] { display: none; }
+
+.rgp-collection-slot { display: contents; }
+.rgp-menu-parent { position: relative; }
+.rgp-submenu { display:none; position:absolute; top:100%; left:0; min-width:220px; padding:12px; background:#292a2d; z-index:50; }
+.rgp-submenu a { display:block; padding:10px; color:#fff; }
+.rgp-menu-parent:hover > .rgp-submenu, .rgp-menu-parent:focus-within > .rgp-submenu { display:block; }
+@media(max-width:800px) { .rgp-submenu { display:block; position:static; background:transparent; padding-left:16px; } }

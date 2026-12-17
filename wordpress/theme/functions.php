@@ -2,6 +2,8 @@
 if (!defined('ABSPATH')) { exit; }
 add_action('after_setup_theme', function () {
     add_theme_support('title-tag');
+    add_theme_support('menus');
+    register_nav_menus(array('primary'=>'Основное меню','footer_info'=>'Подвал — информация','footer_nav'=>'Подвал — навигация'));
     add_theme_support('post-thumbnails');
     add_theme_support('html5', array('search-form', 'gallery', 'caption', 'style', 'script'));
 });
@@ -14,9 +16,15 @@ add_action('init', function () {
     add_rewrite_rule('^index\.html$', 'index.php', 'top');
     add_rewrite_rule('^(about|jury|registration|winners|awards|gallery|faq|legal|policy)\.html$', 'index.php?pagename=$matches[1]', 'top');
 });
-add_filter('redirect_canonical', function ($redirect) {
-    return preg_match('/\.html(?:\?|$)/', $_SERVER['REQUEST_URI'] ?? '') ? false : $redirect;
-});
+add_action('template_redirect', function () {
+    $path = wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+    if (is_string($path) && preg_match('~/(index|about|jury|registration|winners|awards|gallery|faq|legal|policy)\\.html$~', $path, $m)) {
+        $url = home_url($m[1] === 'index' ? '/' : '/' . $m[1] . '/');
+        $query = wp_parse_url($_SERVER['REQUEST_URI'], PHP_URL_QUERY);
+        if ($query) { $url .= '?' . $query; }
+        wp_safe_redirect($url, 301); exit;
+    }
+}, 1);
 add_action('after_switch_theme', 'flush_rewrite_rules');
 function rgp_theme_asset($path) { return get_template_directory_uri() . '/' . ltrim($path, '/'); }
 function rgp_theme_page_id() { return get_queried_object_id(); }

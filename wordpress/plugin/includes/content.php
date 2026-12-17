@@ -35,6 +35,8 @@ function rgp_assets($html) {
 }
 function rgp_render($html, $forms = true) {
     $html = str_replace(array('[rgp_header]', '[rgp_footer]', '[rgp_gallery]'), array(get_option('rgp_header', ''), get_option('rgp_footer', ''), rgp_gallery_html()), $html);
+    if (function_exists('rgp_cms_expand')) { $html = rgp_contacts_render(rgp_cms_links(rgp_cms_expand($html))); }
+    $html = str_replace('[rgp_gallery]', rgp_gallery_html(), $html);
     $photos = rgp_photos();
     $html = preg_replace('/data-photo-count="\d+"/', 'data-photo-count="' . count($photos) . '"', $html);
     // Homepage previews follow the same editable gallery, not hard-coded filenames.
@@ -102,11 +104,16 @@ function rgp_import() {
     update_option('permalink_structure', '/%postname%/');
     flush_rewrite_rules();
     update_option('rgp_imported', 1);
-    return true;
+    return function_exists('rgp_cms_migrate_step') ? rgp_cms_migrate_step() : true;
 }
 // Managed layouts use the dedicated visual editor, not wpautop/Gutenberg rewriting.
 add_filter('use_block_editor_for_post', function ($use, $post) { return get_post_meta($post->ID, '_rgp_managed', true) ? false : $use; }, 10, 2);
 add_filter('page_row_actions', function ($actions, $post) {
-    if (get_post_meta($post->ID, '_rgp_managed', true) && rgp_can_edit()) { $actions['rgp'] = '<a href="' . esc_url(admin_url('admin.php?page=rgp-content&target=' . $post->ID)) . '">Визуально редактировать</a>'; }
+    if (get_post_meta($post->ID, '_rgp_managed', true) && rgp_can_edit()) { $actions['rgp'] = '<a href="' . esc_url(admin_url('admin.php?page=rgp-content&target=' . $post->ID)) . '">Блоки страницы</a>'; }
     return $actions;
 }, 10, 2);
+
+function rgp_assets_url($relative) {
+    if (preg_match('~^https?://~i', $relative)) { return $relative; }
+    $map=get_option('rgp_media_map',array()); return $map[$relative]??trailingslashit(get_template_directory_uri()).ltrim($relative,'/');
+}

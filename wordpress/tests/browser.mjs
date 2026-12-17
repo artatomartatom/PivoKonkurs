@@ -6,11 +6,14 @@ const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_C
 const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
 await context.addInitScript(() => { sessionStorage.setItem('rgp_deadline_closed_v1', '1'); localStorage.setItem('rgp_cookie_ok', '1'); });
 const page = await context.newPage();
+context.setDefaultTimeout(90000); context.setDefaultNavigationTimeout(90000);
 let checks = 0;
 function ok(value, name) { assert(value, name); checks++; console.log('PASS', name); }
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 try {
+  const cms = await (await api.get('/rgp-cms-tests.php')).json();
+  ok(cms.success, 'CMS PHP assertions: ' + Object.keys(cms.checks).length + ' ' + (cms.failed || ''));
   const unit = await (await api.get('/rgp-tests.php')).json();
   ok(unit.success, 'PHP integration assertions: ' + Object.keys(unit.checks).length);
   for (const slug of ['', 'about.html','jury.html','registration.html','winners.html','awards.html','gallery.html','faq.html','legal.html','policy.html']) {
@@ -84,17 +87,115 @@ try {
   await page.goto(base+'/wp-login.php');
   await page.locator('#user_login').fill('admin'); await page.locator('#user_pass').fill('rgp-test-local-only');
   await Promise.all([page.waitForURL('**/wp-admin/**', { waitUntil: 'domcontentloaded' }),page.locator('#wp-submit').click()]);
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-site');
+  ok(await page.locator('.rgp-dashboard a').count() >= 13,'CMS dashboard sections');
+  await page.goto(base+'/wp-admin/edit.php?post_type=rgp_award');
+  ok(await page.locator('#the-list .row-title').count() === 4, 'four award records');
+  await Promise.all([page.waitForURL('**/post.php?post=*',{waitUntil:'load'}),page.locator('#the-list .row-title').first().click()]);
+  await page.waitForFunction(()=>window.wp&&wp.media);
+  const awardEditURL=page.url();
+  const awardTitle=await page.locator('#title').inputValue();
+  const awardText=await page.locator('[data-field-type=text] textarea').first().inputValue();
+  const awardImage=await page.locator('[data-rgp-media-value]').first().inputValue();
+  await page.locator('#title').fill('Общая награда — проверка CMS');
+  await page.locator('[data-field-type=text] textarea').first().fill('Описание отредактировано в обычной форме WordPress.');
+  await page.locator('[data-rgp-media]').first().click();
+  await page.locator('.media-modal').waitFor();
+  await page.getByRole('tab',{name:/Media Library|Библиотека файлов|Медиатека/}).click();
+  await page.locator('.media-modal .attachments .attachment').first().click();
+  await page.locator('.media-modal .media-button-select').click();
+  ok((await page.locator('[data-rgp-media-value]').first().inputValue()).includes('/uploads/'),'native Media Library picker');
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#publish').click()]);
+  for(const slug of ['', 'about/', 'awards/']) {
+    await page.goto(base+'/'+slug);
+    ok((await page.locator('.award').first().textContent()).includes('Общая награда — проверка CMS') && (await page.locator('.award').first().textContent()).includes('Описание отредактировано'), 'shared award save '+slug);
+  }
+  await page.goto(awardEditURL);
+  await page.locator('#title').fill(awardTitle);
+  await page.locator('[data-field-type=text] textarea').first().fill(awardText);
+  await page.locator('[data-rgp-media-value]').first().fill(awardImage);
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#publish').click()]);
+  await page.goto(base+'/wp-admin/post-new.php?post_type=rgp_faq');
+  await page.locator('#title').fill('Новый вопрос CMS');
+  await page.locator('[data-field-type=text] textarea').first().fill('Ответ добавлен без HTML и редактирования макета.');
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#publish').click()]);
+  const newFAQURL=page.url();
+  await page.goto(base+'/faq/');
+  ok(await page.locator('.faq-item').count()===7 && (await page.locator('.faq-list').textContent()).includes('Новый вопрос CMS'),'create and publish FAQ without HTML');
+  await page.goto(newFAQURL);
+  await Promise.all([page.waitForNavigation({waitUntil:'domcontentloaded'}),page.locator('#delete-action a').click()]);
+  await page.goto(base+'/faq/');ok(await page.locator('.faq-item').count()===6,'trash removes FAQ from public list');
+  await page.goto(base+'/wp-admin/edit.php?post_type=rgp_jury');
+  await Promise.all([page.waitForURL('**/post.php?post=*',{waitUntil:'load'}),page.locator('#the-list .row-title').first().click()]);
+  ok(await page.locator('.rgp-timeline').count()>=1,'jury timeline fields');
+  const timeline=page.locator('.rgp-timeline').first();const before=await timeline.locator('.rgp-timeline-row').count();
+  await timeline.locator('[data-rgp-add-row]').click();ok(await timeline.locator('.rgp-timeline-row').count()===before+1,'add biography row');
+  await timeline.locator('.rgp-timeline-row').last().locator('[data-rgp-remove-row]').click();
   await page.goto(base+'/wp-admin/admin.php?page=rgp-content');
-  const frame = page.frameLocator('[data-rgp-frame]');
-  await frame.locator('.logo__name').click(); await frame.locator('.logo__name').dblclick();
-  await frame.locator('.logo__name').fill('Редактор проверен');
-  await page.locator('[data-rgp-save]').click();
-  await page.waitForFunction(() => document.querySelector('[data-rgp-status]').textContent === 'Сохранено.');
-  await page.reload();
-  ok((await frame.locator('.logo__name').textContent()).includes('Редактор проверен'), 'visual editor save and reload');
-  await frame.locator('.logo__name').dblclick(); await frame.locator('.logo__name').fill('РОСГЛАВПИВО®');
-  await page.locator('[data-rgp-save]').click();
-  await page.waitForFunction(() => document.querySelector('[data-rgp-status]').textContent === 'Сохранено.');
+  await Promise.all([page.waitForURL('**target=*',{waitUntil:'load'}),page.locator('.rgp-page-tabs a').filter({hasText:'Главная'}).first().click()]);
+  const list=page.locator('[data-rgp-order$="-main"]');
+  const order=await list.locator('> li').evaluateAll(els=>els.map(el=>el.dataset.id));
+  ok(order.length===14 && await page.locator('iframe[data-rgp-frame]').count()===0,'page has fourteen separate blocks, no layout iframe');
+  await list.evaluate(el=>el.insertBefore(el.lastElementChild,el.firstElementChild));
+  await page.locator('[data-rgp-save-order$="-main"]').click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-rgp-status]')).some(el=>el.textContent==='Порядок сохранён.'));
+  await page.reload();ok(await page.locator('[data-rgp-order$="-main"] li').first().getAttribute('data-id')===order.at(-1),'block order persisted');
+  await page.locator('[data-rgp-order$="-main"]').evaluate((el,order)=>{const nodes=Array.from(el.children);order.forEach(id=>el.appendChild(nodes.find(n=>n.dataset.id===id)));},order);
+  await page.locator('[data-rgp-save-order$="-main"]').click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-rgp-status]')).some(el=>el.textContent==='Порядок сохранён.'));
+  // Collection order (FAQ) is changed by drag & drop on the page, not by numbers.
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-content');
+  await Promise.all([page.waitForURL('**target=*',{waitUntil:'load'}),page.locator('.rgp-page-tabs a').filter({hasText:'Вопрос-ответ'}).first().click()]);
+  const faqAdminURL=page.url();
+  const faqKey=await page.evaluate(()=>Array.from(document.querySelectorAll('[data-rgp-order]')).find(l=>l.children.length===6).dataset.rgpOrder);
+  const faqList=page.locator(`[data-rgp-order="${faqKey}"]`);
+  const faqOrder=await faqList.locator('> li').evaluateAll(els=>els.map(el=>el.dataset.id));
+  const lastQuestion=(await faqList.locator('> li a').last().textContent()).trim();
+  await faqList.evaluate(el=>el.insertBefore(el.lastElementChild,el.firstElementChild));
+  await page.locator(`[data-rgp-save-order="${faqKey}"]`).click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-rgp-status]')).some(el=>el.textContent==='Порядок сохранён.'));
+  await page.goto(base+'/faq/');ok((await page.locator('.faq-item').first().textContent()).includes(lastQuestion),'FAQ drag order shown on site');
+  await page.goto(faqAdminURL);await page.locator(`[data-rgp-order="${faqKey}"]`).evaluate((el,order)=>{const nodes=Array.from(el.children);order.forEach(id=>el.appendChild(nodes.find(n=>n.dataset.id===id)));},faqOrder);
+  await page.locator(`[data-rgp-save-order="${faqKey}"]`).click();
+  await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-rgp-status]')).some(el=>el.textContent==='Порядок сохранён.'));
+  // Video status: draft hides it everywhere, publish restores it. Revisions remain available.
+  await page.goto(base+'/gallery/');const videosBefore=await page.locator('video').count();
+  await page.goto(base+'/wp-admin/edit.php?post_type=rgp_video');
+  await Promise.all([page.waitForURL('**/post.php?post=*',{waitUntil:'load'}),page.locator('#the-list .row-title').first().click()]);
+  const videoEditURL=page.url();
+  await page.locator('a.edit-post-status').click();await page.locator('#post_status').selectOption('draft');await page.locator('.save-post-status').click();
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#publish').click()]);
+  await page.goto(base+'/gallery/');ok(await page.locator('video').count()===videosBefore-1,'video draft hidden on public page');
+  await page.goto(videoEditURL);await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#publish').click()]);
+  await page.goto(base+'/gallery/');ok(await page.locator('video').count()===videosBefore,'video republished');
+  await page.goto(awardEditURL);ok(await page.locator('#revisionsdiv, .misc-pub-revisions').count()>=1,'structured revisions available');
+  // Shared contacts.
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-contacts');
+  const phone=await page.locator('#contact-phone').inputValue();
+  await page.locator('#contact-phone').fill('8 800 555-35-35');
+  await Promise.all([page.waitForURL('**saved=1'),page.locator('#submit').click()]);
+  for(const slug of ['','about/','registration/']){await page.goto(base+'/'+slug);ok((await page.locator('footer').textContent()).includes('8 800 555-35-35')&&await page.locator('a[href="tel:88005553535"]').count()>=1,'shared phone '+slug);}
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-contacts');await page.locator('#contact-phone').fill(phone);await Promise.all([page.waitForURL('**saved=1'),page.locator('#submit').click()]);
+  // Native WordPress menu.
+  page.on('dialog',d=>d.accept());
+  await page.goto(base+'/wp-admin/nav-menus.php');
+  const menuTitle=page.locator('.edit-menu-item-title').first();const oldMenu=await menuTitle.inputValue();
+  await menuTitle.evaluate(el=>{el.value='Пункт меню CMS';});
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.evaluate(()=>document.getElementById('update-nav-menu').requestSubmit(document.getElementById('save_menu_footer')))]);
+  await page.goto(base+'/');ok((await page.locator('header').textContent()).includes('Пункт меню CMS'),'native menu edit');
+  await page.goto(base+'/wp-admin/nav-menus.php');await page.locator('.edit-menu-item-title').first().evaluate((el,v)=>{el.value=v;},oldMenu);
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.evaluate(()=>document.getElementById('update-nav-menu').requestSubmit(document.getElementById('save_menu_footer')))]);
+  await page.goto(base+'/');ok((await page.locator('header').textContent()).includes(oldMenu),'menu restored');
+  // SEO description.
+  await page.goto(base+'/wp-admin/edit.php?post_type=page');
+  await Promise.all([page.waitForURL('**/post.php?post=*',{waitUntil:'load'}),page.locator('#the-list .row-title').filter({hasText:/О конкурсе/}).first().click()]);
+  const oldDescription=await page.locator('[name=rgp_description]').inputValue();
+  await page.locator('[name=rgp_description]').fill('Описание страницы из CMS');
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#publish').click()]);
+  await page.goto(base+'/about/');ok(await page.locator('meta[name=description]').getAttribute('content')==='Описание страницы из CMS','SEO description editable');
+  await page.goBack();await page.locator('[name=rgp_description]').fill(oldDescription);await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#publish').click()]);
+  const redirect=await api.get('/about.html',{maxRedirects:0});
+  ok(redirect.status()===301 && redirect.headers().location.endsWith('/about/'),'legacy .html redirects to canonical URL');
   await page.goto(base+'/wp-admin/admin.php?page=rgp-gallery');
   ok(await page.locator('[data-rgp-photos] > div').count()===68,'admin gallery');
   const first=await page.locator('[data-rgp-photos] img').first().getAttribute('src');
@@ -106,7 +207,7 @@ try {
   await page.locator('[data-rgp-photos] > div').nth(1).getByText('←',{exact:true}).click();
   await page.locator('[data-rgp-save-photos]').click();
   await page.waitForFunction(() => document.querySelector('[data-rgp-status]').textContent === 'Фотогалерея сохранена.');
-  await page.goto(base+'/wp-admin/admin.php?page=rgp-site');
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
   await page.locator('[name=rgp_recipient]').fill('replacement@example.org');
   await page.locator('#submit').click();
   ok(await page.locator('[name=rgp_recipient]').inputValue()==='replacement@example.org','admin recipient editable');
@@ -115,7 +216,7 @@ try {
   await page.locator('[name=rgp_deadline]').fill('2030-12-30T18:00'); await page.locator('#submit').click();
   await page.goto(base+'/');
   ok(await page.evaluate(() => window.RGPFormConfig.deadline) === '2030-12-30T18:00:00+03:00', 'editable timer deadline');
-  await page.goto(base+'/wp-admin/admin.php?page=rgp-site');
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
   await page.locator('[name=rgp_deadline]').fill(originalDeadline); await page.locator('#submit').click();
   for(const width of [390,768,1440]) {
     await page.setViewportSize({width,height:900}); await page.goto(base+'/');
