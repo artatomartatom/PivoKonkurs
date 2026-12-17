@@ -34,9 +34,9 @@ add_action('wp_enqueue_scripts', function () {
     foreach ($styles as $i => $file) {
         wp_enqueue_style('rgp-style-' . $i, rgp_theme_asset($file), array(), (string) filemtime(get_template_directory() . '/' . $file));
     }
-    wp_enqueue_style('rgp-wordpress', get_stylesheet_uri(), array(), '1.0.0');
+    wp_enqueue_style('rgp-wordpress', get_stylesheet_uri(), array(), (string) filemtime(get_stylesheet_directory() . '/style.css'));
     if (function_exists('rgp_front_config')) {
-        wp_enqueue_script('rgp-forms', plugins_url('forms.js', RGP_SITE_FILE), array(), '1.0.0', true);
+        wp_enqueue_script('rgp-forms', plugins_url('forms.js', RGP_SITE_FILE), array(), (string) filemtime(plugin_dir_path(RGP_SITE_FILE) . 'forms.js'), true);
         wp_add_inline_script('rgp-forms', 'window.RGPFormConfig=' . wp_json_encode(rgp_front_config()) . ';', 'before');
     }
     $scripts = get_post_meta($id, '_rgp_scripts', true) ?: array('js/main.js');

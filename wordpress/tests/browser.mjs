@@ -72,6 +72,8 @@ try {
   await api.get('/rgp-tests.php?mode=success');
   await page.locator('[data-submit-registration]').click();
   await page.waitForFunction(() => !document.querySelector('[data-registration-success]').hidden);
+  const centered = await page.evaluate(() => { const box = document.querySelector('[data-registration-success]').getBoundingClientRect(); const eb = document.querySelector('[data-registration-success] .eyebrow'); const r = eb.getBoundingClientRect(); return { delta: Math.abs((r.left + r.right) / 2 - (box.left + box.right) / 2), text: eb.textContent.trim() }; });
+  ok(centered.delta < 2 && centered.text === 'Заявка принята', 'registration success label centered and accurate');
   mail = await (await api.get('/rgp-tests.php?mode=capture')).json();
   ok(mail.to === 'mail@artatom.ru' && mail.message.includes('Тестовый лагер') && mail.message.includes('Стиль №: 53') && mail.attachments.length === 1 && !mail.attachments_exist[0], 'registration multipart submission and cleanup');
   // HTTP-level validation cannot be bypassed by disabling JavaScript.

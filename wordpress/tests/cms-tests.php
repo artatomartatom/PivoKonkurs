@@ -42,5 +42,13 @@ try{
     rgp_check(strpos(rgp_cms_clean('<p onclick="alert(1)">Text<script>alert(1)</script></p>','rich'),'onclick')===false,'strip rich-text event handlers');
     rgp_check(rgp_cms_clean(array('bad'),'text')==='','reject scalar array');
     rgp_check(isset(rgp_cms_models('rgp_jury')[array_key_first(rgp_cms_models('rgp_jury'))]['views']),'new record models available');
+    // Outdated default texts on installed sites are replaced once; edited texts stay.
+    $fixId=wp_insert_post(wp_slash(array('post_type'=>'rgp_block','post_status'=>'draft','post_title'=>'text-fix fixture','post_content'=>wp_json_encode(array('a'=>'Заявка принята почтовым сервисом','b'=>'Заявка принята почтовым сервисом — моя правка','c'=>array('Заявки передаются на сервер сайта и направляются в оргкомитет по электронной почте. Вложения удаляются из временного каталога после попытки отправки. Заявки не сохраняются в базе сайта. Согласия и основания обработки необходимо проверить перед публичным запуском.')),JSON_UNESCAPED_UNICODE))));
+    update_post_meta($fixId,'_rgp_views',array('x'=>'<p class="eyebrow">Заявка принята почтовым сервисом</p>'));
+    delete_option('rgp_text_fixes');rgp_apply_text_fixes();$fv=rgp_cms_values($fixId);
+    rgp_check($fv['a']==='Заявка принята'&&strpos($fv['c'][0],'сохраняются в закрытом разделе')!==false&&get_post_meta($fixId,'_rgp_views',true)['x']==='<p class="eyebrow">Заявка принята</p>','outdated default texts replaced');
+    rgp_check($fv['b']==='Заявка принята — моя правка'||$fv['b']==='Заявка принята почтовым сервисом — моя правка','text fix keeps surrounding editor text');
+    rgp_check((int)get_option('rgp_text_fixes')===RGP_TEXT_FIXES_VERSION,'text fixes run once');
+    wp_delete_post($fixId,true);
     echo wp_json_encode(array('success'=>true,'checks'=>$checks));
 }catch(Throwable $e){http_response_code(500);echo wp_json_encode(array('success'=>false,'failed'=>$e->getMessage(),'checks'=>$checks));}

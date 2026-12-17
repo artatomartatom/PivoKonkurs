@@ -280,3 +280,43 @@ function rgp_cms_migrate_step() {
     }
     update_option('rgp_cms_version',RGP_CMS_VERSION,false);flush_rewrite_rules();return true;
 }
+
+/**
+ * One-time replacement of outdated default texts on already installed sites (2.1: заявки хранятся в админке).
+ * Only exact original sentences are replaced; text that editors already changed is left untouched.
+ */
+const RGP_TEXT_FIXES_VERSION = 1;
+function rgp_text_fixes() {
+    return array(
+        'Заявка принята почтовым сервисом' => 'Заявка принята',
+        'Заявка передана почтовому сервису. Оргкомитет проверит данные и свяжется с вами. Счёт автоматически не выставляется.' => 'Заявка поступила в оргкомитет. Мы проверим данные и свяжемся с вами. Счёт автоматически не выставляется.',
+        'Спасибо! Заявка передана почтовому сервису. Оргкомитет свяжется с вами после проверки.' => 'Спасибо! Заявка поступила в оргкомитет. Мы свяжемся с вами после проверки.',
+        'Заявки передаются на сервер сайта и направляются в оргкомитет по электронной почте. Вложения удаляются из временного каталога после попытки отправки. Заявки не сохраняются в базе сайта. Согласия и основания обработки необходимо проверить перед публичным запуском.' => 'Заявки передаются на сервер сайта, сохраняются в закрытом разделе администрирования сайта и направляются в оргкомитет по электронной почте. Срок хранения заявок и вложений на сайте ограничен настройками администратора. Согласия и основания обработки необходимо проверить перед публичным запуском.',
+    );
+}
+function rgp_text_fix_value($value, $map) {
+    if (is_string($value)) { return strtr($value, $map); }
+    if (is_array($value)) { foreach ($value as $k => $v) { $value[$k] = rgp_text_fix_value($v, $map); } }
+    return $value;
+}
+function rgp_apply_text_fixes() {
+    $map = rgp_text_fixes(); $changed = 0;
+    foreach (get_posts(array('post_type' => array_keys(rgp_cms_types()), 'post_status' => 'any', 'posts_per_page' => -1)) as $p) {
+        $values = rgp_cms_values($p->ID); $fixed = rgp_text_fix_value($values, $map);
+        if ($values && $fixed !== $values) { wp_update_post(wp_slash(array('ID' => $p->ID, 'post_content' => wp_json_encode($fixed, JSON_UNESCAPED_UNICODE)))); $changed++; }
+        $views = get_post_meta($p->ID, '_rgp_views', true);
+        if (is_array($views) && ($new = rgp_text_fix_value($views, $map)) !== $views) { update_post_meta($p->ID, '_rgp_views', wp_slash($new)); $changed++; }
+    }
+    // Pages that were not structured yet (and shared header/footer) keep their layout in post_content / options.
+    foreach (get_posts(array('post_type' => 'page', 'post_status' => 'any', 'posts_per_page' => -1, 'meta_key' => '_rgp_managed', 'meta_value' => 1)) as $p) {
+        $new = strtr($p->post_content, $map); if ($new !== $p->post_content) { wp_update_post(wp_slash(array('ID' => $p->ID, 'post_content' => $new))); $changed++; }
+    }
+    foreach (array('rgp_header', 'rgp_footer') as $option) { $old = get_option($option); if (is_string($old) && ($new = strtr($old, $map)) !== $old) { update_option($option, $new); $changed++; } }
+    $models = get_option('rgp_cms_models'); if (is_array($models) && ($new = rgp_text_fix_value($models, $map)) !== $models) { update_option('rgp_cms_models', $new, false); }
+    update_option('rgp_text_fixes', RGP_TEXT_FIXES_VERSION, false);
+    return $changed;
+}
+add_action('admin_init', function () {
+    if ((int) get_option('rgp_text_fixes') >= RGP_TEXT_FIXES_VERSION || !current_user_can('manage_options') || !get_option('rgp_imported')) { return; }
+    rgp_apply_text_fixes();
+});

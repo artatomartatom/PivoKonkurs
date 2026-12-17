@@ -84,6 +84,7 @@
 .registration-help__note { border-top: 1px solid #dfd8cc; padding-top: 1.5rem; margin-top: 1rem; }
 .registration-success { text-align: center; padding: 3rem 0; }
 .registration-success__icon { display: grid; place-items: center; width: 7rem; height: 7rem; border-radius: 50%; background: #f3e5c8; color: #8b601a; font-size: max(var(--atom-min-text), 3rem); margin: 0 auto 2.5rem; }
+.registration-success .eyebrow { margin-left: auto; margin-right: auto; text-align: center; }
 .registration-success h2 { font-size: max(var(--atom-min-text), 4.8rem); margin: 1.5rem 0 2rem; }
 .registration-success p:not(.eyebrow) { font-size: max(var(--atom-min-text), 1.5rem); line-height: 1.9; margin-bottom: 2rem; }
 .registration-success a { color: var(--c-orange-text); text-decoration: underline; overflow-wrap: anywhere; }

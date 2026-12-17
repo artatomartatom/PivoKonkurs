@@ -26,18 +26,18 @@ for slug in ['index','about','jury','registration','winners','awards','gallery',
         body = body.replace('Демонстрация интерфейса.<br>Без отправки данных.', 'Заявка направляется в оргкомитет.')
         body = re.sub(r'Демонстрация интерфейса\s*<br>Без отправки данных\.', 'Заявка направляется в оргкомитет.', body)
         body = body.replace('Для реального участия обратитесь в оргкомитет:', 'Контакты оргкомитета:')
-        body = body.replace('Демонстрационный режим', 'Заявка принята почтовым сервисом').replace('Анкета заполнена', 'Заявка передана').replace('Поля прошли проверку. <b>Данные никуда не отправлены, счёт на e-mail не выставлен.</b>', 'Заявка передана почтовому сервису. Оргкомитет проверит данные и свяжется с вами. Счёт автоматически не выставляется.')
+        body = body.replace('Демонстрационный режим', 'Заявка принята').replace('Анкета заполнена', 'Заявка передана').replace('Поля прошли проверку. <b>Данные никуда не отправлены, счёт на e-mail не выставлен.</b>', 'Заявка поступила в оргкомитет. Мы проверим данные и свяжемся с вами. Счёт автоматически не выставляется.')
     if slug == 'index':
         body = body.replace('<input type="checkbox" required checked>', '<input type="checkbox" name="privacy" value="1" required>')
         body = body.replace('name="files"', 'name="files[]"')
         body = body.replace('data-map data-map-lat=', 'data-map data-map-title="РОСБИОТЕХ" data-map-address="Москва, ул. Врубеля, 12" data-map-lat=')
         body = re.sub(r'<div class="captcha">.*?(?=\s*<button class="btn btn--primary form__submit")', '', body, flags=re.S)
-        body = body.replace('Спасибо! Заявка отправлена — мы свяжемся с\u00a0вами в\u00a0течение рабочего дня.', 'Спасибо! Заявка передана почтовому сервису. Оргкомитет свяжется с вами после проверки.')
+        body = body.replace('Спасибо! Заявка отправлена — мы свяжемся с\u00a0вами в\u00a0течение рабочего дня.', 'Спасибо! Заявка поступила в оргкомитет. Мы свяжемся с вами после проверки.')
         body = re.sub(r'(<p class="form__note">).*?(</p>)', r'\1Заявка будет направлена в оргкомитет. Счёт автоматически не выставляется.\2', body, flags=re.S)
     if slug == 'gallery':
         body = re.sub(r'(<div class="gallery-full-grid" data-photo-grid>).*?(\s*</div>\s*<div class="gallery-end")', r'\1[rgp_gallery]\2', body, flags=re.S)
     if slug == 'policy':
-        body = body.replace('Анкета регистрации работает в демонстрационном режиме и не отправляет данные на сервер. Подключение обработки заявок и необязательных сервисов требует отдельной проверки согласий и условий обработки.', 'Заявки передаются на сервер сайта и направляются в оргкомитет по электронной почте. Вложения удаляются из временного каталога после попытки отправки. Заявки не сохраняются в базе сайта. Согласия и основания обработки необходимо проверить перед публичным запуском.')
+        body = body.replace('Анкета регистрации работает в демонстрационном режиме и не отправляет данные на сервер. Подключение обработки заявок и необязательных сервисов требует отдельной проверки согласий и условий обработки.', 'Заявки передаются на сервер сайта, сохраняются в закрытом разделе администрирования сайта и направляются в оргкомитет по электронной почте. Срок хранения заявок и вложений на сайте ограничен настройками администратора. Согласия и основания обработки необходимо проверить перед публичным запуском.')
     seed['pages'].append(dict(slug=slug, title=re.search(r'<title>(.*?)</title>', source, re.S)[1], description=re.search(r'<meta name="description" content="([^"]*)"', source)[1], body_class=(re.search(r'<body class="([^"]*)"',source)[1] if re.search(r'<body class="([^"]*)"',source) else ''), content=body, styles=re.findall(r'<link rel="stylesheet" href="([^?\"]+)',source), scripts=[s for s in re.findall(r'<script src="([^?\"]+)',source) if not s.endswith('include.js')]))
 seed['photos'] = json.loads((ROOT/'assets/img/gallery/manifest.json').read_text())
 # JavaScript only in the WordPress package: preserve static demo and its tests.
