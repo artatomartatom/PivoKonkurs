@@ -125,3 +125,7 @@
   .about-page .acc__list li { font-size: max(var(--atom-min-text), 1.9rem); line-height: 1.6; }
   .about-page .acc__n { font-size: max(var(--atom-min-text), 1.4rem); }
 }
+
+/* PDF first slides must stay fully visible, including text near the edges. */
+.about-media-card__image img.about-media-card__slide { object-fit: contain; background: #f8f3e7; }
+.about-media-card__image:hover img.about-media-card__slide { transform: none; }

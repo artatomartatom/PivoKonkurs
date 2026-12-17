@@ -64,5 +64,17 @@
     "title": "Суздальский пивовар (Владимирская обл.)",
     "poster": "assets/img/video-posters/suzdalskiy_pivovar_vladimir_mp4.svg",
     "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/chester_pab_oryol_mp4.mp4",
+    "title": "«Честер Паб» (г. Орёл)",
+    "poster": "assets/img/video-posters/chester_pab_oryol_mp4.svg",
+    "kind": "editorial"
+  },
+  {
+    "video": "https://pivo-kon.test.artatom.ru/assets/pivovar_boltinov_tula_mp4.mp4",
+    "title": "Пивовар Виталий Болтинов (г. Тула)",
+    "poster": "assets/img/video-posters/pivovar_boltinov_tula_mp4.svg",
+    "kind": "editorial"
   }
 ]

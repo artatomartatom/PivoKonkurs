@@ -116,3 +116,33 @@ test('на всех страницах используется формулир
   await expect(page.locator('.acc__list li')).toHaveCount(53);
   await expect(page.locator('[data-acc="g15"] .acc__range')).toHaveText('48–53');
 });
+
+for (const width of [320, 390, 1440]) {
+  test(`обложки презентаций ${width}px: первые слайды целиком и фото пивного конкурса`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/about.html');
+    const images = page.locator('.about-media-card__image img');
+    const sources = [
+      'assets/img/presentations/contest-first-slide.jpg',
+      'assets/img/gallery/thumbs/01_jpg.jpg?v=2',
+      'assets/img/presentations/marketing-first-slide.jpg',
+    ];
+    for (let i = 0; i < sources.length; i++) {
+      const image = images.nth(i);
+      await expect(image).toHaveAttribute('src', sources[i]);
+      await expect(image).not.toHaveAttribute('alt', '');
+      await image.scrollIntoViewIfNeeded();
+      await expect.poll(() => image.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
+      if (i !== 1) {
+        await expect(image).toHaveCSS('object-fit', 'contain');
+        await image.hover();
+        await expect(image).toHaveCSS('transform', 'none');
+        const card = image.locator('..');
+        await expect(card).toHaveAttribute('href', i === 0
+          ? 'assets/docs/prezentatciya_konkurs_2027_rosglavpivo_pdf.pdf'
+          : 'assets/docs/prezentatciya_marketing_rosglavpivo_pdf.pdf');
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}

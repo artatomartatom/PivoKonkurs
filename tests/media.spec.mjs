@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 
 const base = 'https://pivo-kon.test.artatom.ru/assets/';
 const reports = [
+  ['«Честер Паб» (г. Орёл)', 'chester_pab_oryol_mp4.mp4'],
+  ['Пивовар Виталий Болтинов (г. Тула)', 'pivovar_boltinov_tula_mp4.mp4'],
   ['Агрофирма ФАТ (РСО — Алания)', 'agrofirma_fat_rso-alaniia_mp4.mp4'],
   ['Антариум (Мурманск)', 'antarium_murmansk_mp4.mp4'],
   ['БрауМастер (Архангельская обл.)', 'braumaster_arhangelsk_mp4.mp4'],
@@ -18,11 +20,11 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test('медиа: семь видеорепортажей с точными URL и без предварительного скачивания', async ({ page }) => {
+test('медиа: девять видеорепортажей с точными URL и без предварительного скачивания', async ({ page }) => {
   const mediaRequests = [];
   await page.route(base + '**', route => { mediaRequests.push(route.request().url()); return route.abort(); });
   await page.goto('/gallery.html');
-  await expect(page.locator('#video-reports video')).toHaveCount(7);
+  await expect(page.locator('#video-reports video')).toHaveCount(9);
   for (const [title, file] of reports) {
     const video = page.locator('video[aria-label="' + title + '"]');
     await expect(video).toHaveAttribute('src', base + file);
