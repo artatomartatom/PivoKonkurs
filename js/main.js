@@ -613,7 +613,7 @@ if (document.readyState === 'loading') {
   var img = lb.querySelector('[data-lb-img]');
   var counter = lb.querySelector('[data-lb-counter]');
   var thumbs = lb.querySelector('[data-lb-thumbs]');
-  var TOTAL = Number(lb.getAttribute('data-photo-count')) || 19;
+  var TOTAL = Number(lb.getAttribute('data-photo-count')) || 68;
   var current = 1;
   var thumbsBuilt = false;
 
