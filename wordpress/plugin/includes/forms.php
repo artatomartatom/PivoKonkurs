@@ -35,6 +35,8 @@ function rgp_validate($raw) {
         if (($data['email'] !== '' && !is_email($data['email'])) || preg_match('/[\r\n]/', $data['email'])) { return rgp_form_error('Проверьте e-mail.'); }
         if (!in_array(rgp_scalar($raw, 'privacy', 10), array('1','on'), true)) { return rgp_form_error('Необходимо согласие на обработку персональных данных.'); }
         if ($kind === 'registration' && !in_array(rgp_scalar($raw, 'rules', 10), array('1','on'), true)) { return rgp_form_error('Подтвердите согласие с правилами конкурса.'); }
+        $fields = array(); foreach ($labels as $key => $label) { if ($data[$key] !== '') { $fields[$label] = $data[$key]; } }
+        $sample_list = array();
         $body = ($kind === 'registration' ? 'Заявка на участие' : 'Обращение с сайта') . "\n\n";
         foreach ($labels as $key => $label) { if ($data[$key] !== '') { $body .= $label . ': ' . $data[$key] . "\n"; } }
         if ($kind === 'registration') {
@@ -46,11 +48,12 @@ function rgp_validate($raw) {
                 $name = rgp_scalar($sample, 'name', 200); $category = rgp_scalar($sample, 'category', 2);
                 $filtration = rgp_scalar($sample, 'filtration', 20); $alcohol = rgp_scalar($sample, 'alcohol', 6);
                 if (!$name || !ctype_digit($category) || (int) $category < 1 || (int) $category > 53 || !in_array($filtration, array('filtered','unfiltered'), true) || !preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $alcohol) || (float) $alcohol > 100) { return rgp_form_error('Проверьте название, стиль, фильтрацию и алкоголь каждого образца.'); }
+                $sample_list[] = array('name' => $name, 'category' => (int) $category, 'filtration' => $filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное', 'alcohol' => $alcohol);
                 $body .= "\nОбразец " . (++$n) . ': ' . $name . "\nСтиль №: " . $category . "\nФильтрация: " . ($filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное') . "\nСпирт, %: " . $alcohol . "\n";
             }
         }
         $body .= "\nСогласие с обработкой данных: подтверждено." . ($kind === 'registration' ? "\nСогласие с правилами: подтверждено." : '') . "\nДата (UTC): " . gmdate('c');
-        return array('kind' => $kind, 'body' => $body, 'reply' => $data['email']);
+        return array('kind' => $kind, 'body' => $body, 'reply' => $data['email'], 'fields' => $fields, 'samples' => $sample_list, 'name' => $data['name'], 'company' => $data['company'], 'phone' => $data[$phone_key], 'email' => $data['email']);
     } catch (InvalidArgumentException $e) { return rgp_form_error($e->getMessage()); }
 }
 function rgp_uploads($files, $kind) {
@@ -99,6 +102,7 @@ function rgp_deliver($data, $files) {
         }
         $headers = array('Content-Type: text/plain; charset=UTF-8');
         if ($data['reply']) { $headers[] = 'Reply-To: ' . sanitize_email($data['reply']); }
+        $GLOBALS['rgp_mail_error'] = '';
         $ok = wp_mail($recipient, '[РОСГЛАВПИВО] ' . ($data['kind'] === 'registration' ? 'Заявка на участие' : 'Обращение с сайта'), $data['body'], $headers, $attachments);
         return $ok ? true : rgp_form_error('Почтовый сервис не принял заявку. Повторите позже или свяжитесь с оргкомитетом.', 503);
     } finally {
@@ -106,6 +110,7 @@ function rgp_deliver($data, $files) {
         rmdir($dir);
     }
 }
+add_action('wp_mail_failed', function ($error) { $GLOBALS['rgp_mail_error'] = $error->get_error_message(); });
 add_action('admin_post_nopriv_rgp_submit', 'rgp_submit');
 add_action('admin_post_rgp_submit', 'rgp_submit');
 function rgp_submit() {
@@ -121,10 +126,22 @@ function rgp_submit() {
     if ($attempts >= 5) { wp_send_json_error(array('message' => 'Слишком много попыток. Повторите через 10 минут.'), 429); }
     set_transient($key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
     $result = rgp_validate($raw);
+    $message = 'Заявка передана почтовому сервису. Оргкомитет свяжется с вами после проверки.';
     if (!is_wp_error($result)) {
         $files = rgp_uploads($_FILES, $result['kind']);
-        $result = is_wp_error($files) ? $files : rgp_deliver($result, $files);
+        if (is_wp_error($files)) { $result = $files; }
+        else {
+            // Saved in the admin first: a mail outage no longer loses the request. The visitor sees success
+            // only after the request is stored or accepted by the mail transport; failures are flagged in admin.
+            $lead = rgp_leads_enabled() ? rgp_lead_store($result, $files) : 0;
+            if ($lead && !is_wp_error($lead)) {
+                rgp_lead_mail_status($lead, rgp_deliver($result, rgp_lead_mail_files($lead)));
+                $result = true; $message = 'Заявка принята. Оргкомитет свяжется с вами после проверки.';
+            } else {
+                $result = rgp_deliver($result, $files);
+            }
+        }
     }
     if (is_wp_error($result)) { wp_send_json_error(array('message' => $result->get_error_message()), $result->get_error_data()['status'] ?? 422); }
-    wp_send_json_success(array('message' => 'Заявка передана почтовому сервису. Оргкомитет свяжется с вами после проверки.'));
+    wp_send_json_success(array('message' => $message));
 }

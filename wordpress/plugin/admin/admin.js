@@ -69,6 +69,10 @@
     var title = document.querySelector('#title'); if (title) title.required = true;
     postForm.addEventListener('submit', function () { if (window.tinymce) window.tinymce.triggerSave(); });
   }
+  // SMTP fields are shown only for the SMTP sending mode.
+  var modes = document.querySelectorAll('[name=rgp_mail_mode]');
+  function smtpRows() { var smtp = document.querySelector('[name=rgp_mail_mode]:checked'); document.querySelectorAll('.rgp-smtp').forEach(function (row) { row.style.display = smtp && smtp.value === 'smtp' ? '' : 'none'; }); }
+  modes.forEach(function (input) { input.addEventListener('change', smtpRows); }); if (modes.length) smtpRows();
   var galleryData = document.getElementById('rgp-photos-data');
   if (!galleryData) return;
   var photos = JSON.parse(galleryData.textContent); var list = document.querySelector('[data-rgp-photos]');

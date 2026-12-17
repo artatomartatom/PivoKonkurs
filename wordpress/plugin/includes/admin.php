@@ -15,16 +15,17 @@ add_action('admin_notices',function(){
 });
 function rgp_admin_assets() {
     wp_enqueue_media();wp_enqueue_editor();
-    wp_enqueue_style('rgp-admin',plugins_url('admin/admin.css',RGP_SITE_FILE),array(),'2.0.0');
-    wp_enqueue_script('rgp-admin',plugins_url('admin/admin.js',RGP_SITE_FILE),array('jquery','jquery-ui-sortable','editor'),'2.0.0',true);
+    wp_enqueue_style('rgp-admin',plugins_url('admin/admin.css',RGP_SITE_FILE),array(),'2.1.0');
+    wp_enqueue_script('rgp-admin',plugins_url('admin/admin.js',RGP_SITE_FILE),array('jquery','jquery-ui-sortable','editor'),'2.1.0',true);
     wp_add_inline_script('rgp-admin','window.RGPAdmin='.wp_json_encode(array('ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('rgp_admin'))).';','before');
 }
 add_action('admin_enqueue_scripts',function($hook){
-    $screen=get_current_screen();if(strpos($hook,'rgp-')!==false||($screen&&isset(rgp_cms_types()[$screen->post_type]))){rgp_admin_assets();}
+    $screen=get_current_screen();if(strpos($hook,'rgp-')!==false||($screen&&(isset(rgp_cms_types()[$screen->post_type])||$screen->post_type==='rgp_lead'))){rgp_admin_assets();}
 });
 function rgp_admin_home() {
     if(!current_user_can('edit_pages')){return;}
     echo '<div class="wrap"><h1>РОСГЛАВПИВО — управление сайтом</h1><p>Обычная работа выполняется в разделах ниже. Каждый элемент — отдельная запись WordPress с полями, черновиком, корзиной и историей изменений. Редактировать HTML не требуется.</p><div class="rgp-dashboard">';
+    if(current_user_can('rgp_manage_leads')){echo '<a class="rgp-dashboard__leads" href="'.esc_url(admin_url('edit.php?post_type=rgp_lead')).'"><strong>Заявки</strong><span>Новых: '.rgp_leads_count('_rgp_status','new').' · писем не отправлено: '.rgp_leads_count('_rgp_mail','failed').'</span></a>';}
     foreach(rgp_cms_visible_types() as $type=>$label){$count=wp_count_posts($type);echo '<a href="'.esc_url(admin_url($type==='rgp_block'?'admin.php?page=rgp-content':'edit.php?post_type='.$type)).'"><strong>'.esc_html($label).'</strong><span>Опубликовано: '.(int)$count->publish.' · черновиков: '.(int)$count->draft.'</span></a>';}
     foreach(array('rgp-gallery'=>'Фотогалерея','rgp-contacts'=>'Контакты и соцсети','rgp-settings'=>'Почта и настройки') as $slug=>$label){echo '<a href="'.esc_url(admin_url('admin.php?page='.$slug)).'"><strong>'.esc_html($label).'</strong></a>';}
     echo '</div>';
@@ -43,12 +44,23 @@ function rgp_admin_settings() {
             $date=is_string($_POST['rgp_deadline']??null)?wp_unslash($_POST['rgp_deadline']):'';
             if(preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$date)&&strtotime($date.':00+03:00')!==false){update_option('rgp_deadline',$date);}
             update_option('rgp_map_key',sanitize_text_field(is_string($_POST['rgp_map_key']??null)?wp_unslash($_POST['rgp_map_key']):''));
+            rgp_mail_settings_save($_POST);
+            update_option('rgp_leads_store',empty($_POST['rgp_leads_store'])?0:1);
+            update_option('rgp_leads_days',min(3650,absint($_POST['rgp_leads_days']??365)));
+            $editor=get_role('editor');if($editor){if(empty($_POST['rgp_leads_editors'])){$editor->remove_cap('rgp_manage_leads');}else{$editor->add_cap('rgp_manage_leads');}}
             echo '<div class="notice notice-success"><p>Настройки сохранены.</p></div>';
-        }else{echo '<div class="notice notice-error"><p>Неверный e-mail. Настройки не сохранены.</p></div>';}
+        }else{echo '<div class="notice notice-error"><p>Неверный e-mail получателя. Настройки не сохранены.</p></div>';}
     }
+    $editor=get_role('editor');
     echo '<div class="wrap"><h1>Почта и настройки</h1><form method="post">';wp_nonce_field('rgp_settings');
-    echo '<table class="form-table"><tr><th>Получатель обеих форм</th><td><input type="email" name="rgp_recipient" class="regular-text" required value="'.esc_attr(get_option('rgp_recipient','mail@artatom.ru')).'"><p>Не меняет публичные контакты сайта. Для доставки настройте SMTP-плагин.</p></td></tr><tr><th>Окончание приёма заявок</th><td><input type="datetime-local" name="rgp_deadline" required value="'.esc_attr(get_option('rgp_deadline','2026-12-31T23:59')).'"><p>Московское время. Меняет оба таймера; даты в текстах страниц/FAQ меняются отдельно.</p></td></tr><tr><th>Ключ API Яндекс.Карт</th><td><input name="rgp_map_key" class="regular-text" value="'.esc_attr(get_option('rgp_map_key','')).'"><p>Необязательный публичный ключ, ограничьте его вашим доменом в кабинете Яндекса.</p></td></tr></table>';submit_button('Сохранить настройки');
-    echo '</form><p>Заявки/вложения не сохраняются в БД сайта. Успех формы означает приём почтовым транспортом, не гарантирует доставку во «Входящие». Проверяйте SMTP и спам на хостинге.</p></div>';
+    echo '<h2>Заявки</h2><table class="form-table"><tr><th><label for="rgp-recipient">Получатель писем обеих форм</label></th><td><input type="email" id="rgp-recipient" name="rgp_recipient" class="regular-text" required value="'.esc_attr(get_option('rgp_recipient','mail@artatom.ru')).'"><p class="description">Не меняет публичные контакты сайта.</p></td></tr>';
+    echo '<tr><th>Сохранять заявки в админке</th><td><label><input type="checkbox" name="rgp_leads_store" value="1" '.checked(rgp_leads_enabled(),true,false).'> Да — раздел «Заявки»: статус, заметки, вложения, повторная отправка письма, CSV</label><p class="description">Заявка сохраняется до отправки письма, поэтому сбой почты её не теряет. Хранение персональных данных на сайте должно быть отражено в политике обработки данных.</p></td></tr>';
+    echo '<tr><th><label for="rgp-leads-days">Автоудаление заявок</label></th><td>через <input id="rgp-leads-days" class="small-text" type="number" min="0" max="3650" name="rgp_leads_days" value="'.(int)get_option('rgp_leads_days',365).'"> дней (0 — не удалять). Вложения удаляются вместе с заявкой.</td></tr>';
+    echo '<tr><th>Доступ к заявкам</th><td>Администраторы.'.($editor?' <label><input type="checkbox" name="rgp_leads_editors" value="1" '.checked($editor->has_cap('rgp_manage_leads'),true,false).'> также роль «Редактор»</label>':'').'</td></tr></table>';
+    rgp_mail_settings_fields();
+    echo '<h2>Сайт</h2><table class="form-table"><tr><th><label for="rgp-deadline">Окончание приёма заявок</label></th><td><input type="datetime-local" id="rgp-deadline" name="rgp_deadline" required value="'.esc_attr(get_option('rgp_deadline','2026-12-31T23:59')).'"><p class="description">Московское время. Меняет оба таймера; даты в текстах страниц/FAQ меняются отдельно.</p></td></tr><tr><th><label for="rgp-map-key">Ключ API Яндекс.Карт</label></th><td><input type="text" id="rgp-map-key" name="rgp_map_key" class="regular-text" value="'.esc_attr(get_option('rgp_map_key','')).'"><p class="description">Необязательный публичный ключ, ограничьте его вашим доменом в кабинете Яндекса.</p></td></tr></table>';
+    submit_button('Сохранить настройки');
+    echo '</form>';rgp_mail_test_form();echo '</div>';
 }
 function rgp_admin_gallery() {
     if(!current_user_can('edit_pages')){return;}

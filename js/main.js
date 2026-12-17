@@ -180,6 +180,8 @@
   if (phone) {
     phone.addEventListener('input', function () {
       var digits = phone.value.replace(/\D/g, '');
+      // A full number pasted after the "+7 (" prefix arrives as 7 + 7/8XXXXXXXXXX.
+      if (digits.length > 11 && /^7[78]/.test(digits)) digits = digits.slice(1);
       if (digits[0] === '8') digits = '7' + digits.slice(1);
       if (digits[0] !== '7') digits = '7' + digits;
       digits = digits.slice(0, 11);

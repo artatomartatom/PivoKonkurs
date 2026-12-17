@@ -6,6 +6,8 @@ if (isset($_GET['mode'])) {
     $mode = sanitize_key($_GET['mode']);
     delete_transient('rgp_rate_'.hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '',wp_salt('nonce')));
     if ($mode === 'fail' || $mode === 'success') { update_option('rgp_test_mail_fail', $mode === 'fail' ? 1 : 0); }
+    if ($mode === 'clearleads') { foreach (get_posts(array('post_type'=>'rgp_lead','post_status'=>'any','posts_per_page'=>-1,'fields'=>'ids')) as $id) { wp_delete_post($id, true); } update_option('rgp_leads_store', 1); }
+    if ($mode === 'nostore' || $mode === 'store') { update_option('rgp_leads_store', $mode === 'store' ? 1 : 0); }
     if ($mode === 'login') { wp_set_password('rgp-test-local-only', 1); }
     if ($mode === 'capture') {
         $mail = json_decode(file_get_contents(sys_get_temp_dir().'/rgp-test-mail.json'), true);
@@ -57,6 +59,52 @@ try {
     rgp_assert_test(is_wp_error(rgp_deliver(rgp_validate($contact),array())), 'mail failure returned');
     update_option('rgp_test_mail_fail',0);
     rgp_assert_test($tmpBefore===glob(sys_get_temp_dir().'/rgp-*',GLOB_ONLYDIR), 'private attachment directories cleaned');
+    // Заявки в админке.
+    rgp_assert_test(current_user_can('rgp_manage_leads') && !get_role('editor')->has_cap('rgp_manage_leads'), 'leads: administrators only by default');
+    rgp_assert_test(!get_post_type_object('rgp_lead')->public && !get_post_type_object('rgp_lead')->publicly_queryable, 'leads: post type not public');
+    $tmp = tempnam(sys_get_temp_dir(), 'rgpt'); file_put_contents($tmp, 'requisites body');
+    $data = rgp_validate($registration);
+    $lead = rgp_lead_store($data, array(array('name' => 'Реквизиты ООО.txt', 'tmp_name' => $tmp, 'field' => 'requisites')));
+    @unlink($tmp);
+    rgp_assert_test(is_int($lead) && get_post_status($lead) === 'private' && get_post_meta($lead, '_rgp_status', true) === 'new', 'leads: stored privately as new');
+    $fields = get_post_meta($lead, '_rgp_fields', true);
+    rgp_assert_test($fields['Компания'] === 'ООО Тест' && get_post_meta($lead, '_rgp_samples', true)[0]['category'] === 53, 'leads: structured fields and samples');
+    $folder = rgp_lead_folder($lead); $stored = get_post_meta($lead, '_rgp_files', true);
+    rgp_assert_test($folder && is_file($folder . '/' . $stored[0]['file']) && preg_match('/^[a-f0-9]{32}\.bin$/', $stored[0]['file']) && file_exists(rgp_leads_dir() . '/.htaccess') && file_exists(rgp_leads_dir() . '/index.php'), 'leads: attachment in protected storage with random name');
+    rgp_assert_test(strlen(get_option('rgp_leads_secret')) === 32, 'leads: unguessable storage folder');
+    $mailFiles = rgp_lead_mail_files($lead);
+    rgp_assert_test($mailFiles[0]['name'] === sanitize_file_name('Реквизиты ООО.txt') && file_get_contents($mailFiles[0]['tmp_name']) === 'requisites body', 'leads: original attachment name for e-mail');
+    update_option('rgp_test_mail_fail', 1);
+    rgp_lead_mail_status($lead, rgp_deliver($data, $mailFiles));
+    rgp_assert_test(get_post_meta($lead, '_rgp_mail', true) === 'failed' && rgp_leads_count('_rgp_mail', 'failed') >= 1, 'leads: mail failure flagged');
+    update_option('rgp_test_mail_fail', 0);
+    rgp_assert_test(rgp_lead_resend($lead) && get_post_meta($lead, '_rgp_mail', true) === 'sent', 'leads: resend succeeds');
+    $mail = json_decode(file_get_contents(sys_get_temp_dir().'/rgp-test-mail.json'), true);
+    rgp_assert_test(count($mail['attachments']) === 1 && $mail['attachment_sizes'][0] === 15 && is_file($folder . '/' . $stored[0]['file']), 'leads: resend attaches stored file and keeps it');
+    wp_delete_post($lead, true);
+    rgp_assert_test(!is_dir($folder), 'leads: deleting lead removes files');
+    $old = rgp_lead_store(rgp_validate($contact), array());
+    wp_update_post(array('ID' => $old, 'post_date' => gmdate('Y-m-d H:i:s', time() - 400 * DAY_IN_SECONDS), 'post_date_gmt' => gmdate('Y-m-d H:i:s', time() - 400 * DAY_IN_SECONDS)));
+    $fresh = rgp_lead_store(rgp_validate($contact), array());
+    do_action('rgp_leads_cleanup');
+    rgp_assert_test(!get_post($old) && get_post($fresh), 'leads: retention removes only expired leads');
+    $erasers = apply_filters('wp_privacy_personal_data_erasers', array());
+    $exporters = apply_filters('wp_privacy_personal_data_exporters', array());
+    rgp_assert_test(count(call_user_func($exporters['rgp-leads']['callback'], 'test@example.org', 1)['data']) >= 1, 'leads: privacy export by e-mail');
+    call_user_func($erasers['rgp-leads']['callback'], 'test@example.org', 1);
+    rgp_assert_test(!get_post($fresh), 'leads: privacy erase by e-mail');
+    // Отправитель и SMTP.
+    $saved = get_option('rgp_mail', null);
+    update_option('rgp_mail', array('from' => 'noreply@artatom.ru', 'from_name' => 'РОСГЛАВПИВО', 'mode' => 'smtp', 'host' => 'mail.example.org', 'port' => 587, 'secure' => 'tls', 'user' => 'noreply@artatom.ru', 'pass' => 'secret-test'));
+    require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php'; require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php'; require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+    $mailer = new PHPMailer\PHPMailer\PHPMailer(true); do_action_ref_array('phpmailer_init', array(&$mailer));
+    rgp_assert_test($mailer->Mailer === 'smtp' && $mailer->Host === 'mail.example.org' && $mailer->Port === 587 && $mailer->SMTPSecure === 'tls' && $mailer->SMTPAuth && $mailer->Password === 'secret-test' && $mailer->Sender === 'noreply@artatom.ru', 'mail: SMTP settings applied');
+    rgp_assert_test(apply_filters('wp_mail_from', 'wordpress@localhost') === 'noreply@artatom.ru' && apply_filters('wp_mail_from_name', 'WordPress') === 'РОСГЛАВПИВО', 'mail: sender address and name');
+    rgp_mail_settings_save(array('rgp_mail_from' => 'noreply@artatom.ru', 'rgp_mail_mode' => 'php', 'rgp_smtp_pass' => ''));
+    rgp_assert_test(rgp_mail_settings()['pass'] === 'secret-test' && rgp_mail_settings()['mode'] === 'php', 'mail: empty password field keeps stored password');
+    $mailer = new PHPMailer\PHPMailer\PHPMailer(true); do_action_ref_array('phpmailer_init', array(&$mailer));
+    rgp_assert_test($mailer->Mailer === 'mail' && $mailer->Sender === 'noreply@artatom.ru', 'mail: hosting mode keeps PHP mail with envelope sender');
+    if ($saved === null) { delete_option('rgp_mail'); } else { update_option('rgp_mail', $saved); }
     delete_transient('rgp_rate_'.hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '',wp_salt('nonce')));
     echo wp_json_encode(array('success'=>true,'checks'=>$checks));
 } catch (Throwable $e) { http_response_code(500); echo wp_json_encode(array('success'=>false,'failed'=>$e->getMessage(),'checks'=>$checks)); }

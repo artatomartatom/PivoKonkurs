@@ -1,1 +1,15 @@
 .rgp-dashboard{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px;max-width:1200px;margin:24px 0}.rgp-dashboard>a{padding:22px;background:#fff;border:1px solid #dcdcde;text-decoration:none;color:#1d2327}.rgp-dashboard strong{display:block;font-size:18px;margin-bottom:10px}.rgp-dashboard span{color:#50575e}.rgp-page-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0;max-width:1200px}.rgp-page-tabs .button{white-space:normal;height:auto;line-height:1.5;padding:8px 12px;max-width:400px}.rgp-fields{max-width:1000px}.rgp-field{margin:18px 0;padding:18px;background:#fafafa;border:1px solid #e2e4e7}.rgp-field-label{display:block;font-weight:600;margin-bottom:10px;line-height:1.5}.rgp-media-preview{max-width:260px;max-height:180px;object-fit:contain;background:#eee}.rgp-media-preview[hidden]{display:none}.rgp-timeline-row{display:grid;grid-template-columns:24px minmax(100px,160px) 1fr auto;align-items:start;gap:10px;margin:10px 0}.rgp-timeline-row textarea{width:100%}.dashicons-menu{cursor:grab}.rgp-order-list{max-width:1050px}.rgp-order-list li{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #dcdcde;padding:16px}.rgp-order-list li>a{flex:1;font-weight:600}.rgp-order-list li>span:last-child{color:#646970}.rgp-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;max-width:1200px}.rgp-photos>div{background:#fff;padding:8px;cursor:grab}.rgp-photos img{display:block;width:100%;height:130px;object-fit:cover;margin-bottom:8px}.rgp-photos button{margin:3px}[data-rgp-status]{font-weight:600;font-size:15px}@media(max-width:780px){.rgp-timeline-row{grid-template-columns:24px 1fr}.rgp-timeline-row textarea{grid-column:2}.rgp-timeline-row button{grid-column:2}.rgp-order-list li{flex-wrap:wrap}}
+
+/* Заявки */
+.rgp-dashboard .rgp-dashboard__leads{border-left:4px solid #b8860b}
+.rgp-lead-title{font-size:1.5em;margin:.4em 0 .2em}
+.rgp-lead-table th{width:28%;font-weight:600}
+.rgp-lead-files{display:flex;flex-direction:column;gap:6px}
+.rgp-lead-failed{color:#b32d2e}
+.rgp-lead-status{display:inline-block;padding:2px 8px;border-radius:10px;background:#f0f0f1;white-space:nowrap}
+.rgp-lead-status--new{background:#fcf0c3;font-weight:600}
+.rgp-lead-status--work{background:#dbeafe}
+.rgp-lead-status--done{background:#d1fae5}
+.rgp-lead-status--spam{background:#f3f4f6;color:#6b7280}
+.post-type-rgp_lead #post-body-content{margin-bottom:0}
+.post-type-rgp_lead .page-title-action{display:none}
