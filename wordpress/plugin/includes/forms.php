@@ -1,0 +1,130 @@
+<?php
+if (!defined('ABSPATH')) { exit; }
+function rgp_front_config() {
+    return array('deadline' => get_option('rgp_deadline', '2026-12-31T23:59') . ':00+03:00', 'mapKey' => get_option('rgp_map_key', ''), 'endpoint' => admin_url('admin-post.php'), 'tokenUrl' => admin_url('admin-ajax.php?action=rgp_form_token'), 'nonce' => wp_create_nonce('rgp_submit'));
+}
+add_action('wp_ajax_nopriv_rgp_form_token', 'rgp_form_token');
+add_action('wp_ajax_rgp_form_token', 'rgp_form_token');
+function rgp_form_token() { nocache_headers(); wp_send_json_success(array('nonce' => wp_create_nonce('rgp_submit'))); }
+function rgp_prepare_forms($html) {
+    return preg_replace_callback('~<form\b([^>]*\bid="(regForm|entryForm)"[^>]*)>~', function ($m) {
+        $attrs = preg_replace('/\s+(?:method|action|enctype)="[^"]*"/', '', $m[1]);
+        $kind = $m[2] === 'entryForm' ? 'registration' : 'contact';
+        return '<form' . $attrs . ' method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="rgp_submit"><input type="hidden" name="kind" value="' . $kind . '"><input type="hidden" name="rgp_nonce" value="' . esc_attr(wp_create_nonce('rgp_submit')) . '"><label class="rgp-hp" aria-hidden="true">Не заполнять<input name="website" tabindex="-1" autocomplete="off"></label><div class="rgp-mail-status" role="status" hidden></div>';
+    }, $html);
+}
+function rgp_form_error($message, $status = 422) { return new WP_Error('rgp_form', $message, array('status' => $status)); }
+function rgp_scalar($input, $name, $max = 5000) {
+    if (!isset($input[$name])) { return ''; }
+    if (!is_scalar($input[$name])) { throw new InvalidArgumentException('Неверный формат поля: ' . $name); }
+    $value = sanitize_textarea_field((string) $input[$name]);
+    if ((function_exists('mb_strlen') ? mb_strlen($value, 'UTF-8') : preg_match_all('/./us', $value)) > $max) { throw new InvalidArgumentException('Слишком длинное поле: ' . $name); }
+    return $value;
+}
+function rgp_validate($raw) {
+    try {
+        $kind = rgp_scalar($raw, 'kind', 20);
+        if (!in_array($kind, array('contact', 'registration'), true)) { return rgp_form_error('Неизвестная форма.'); }
+        $labels = array('name' => 'ФИО', 'phone' => 'Телефон', 'contactPhone' => 'Телефон', 'email' => 'E-mail', 'company' => 'Компания', 'address' => 'Адрес', 'edo' => 'Оператор/ID ЭДО', 'position' => 'Должность', 'source' => 'Источник информации', 'topic' => 'Тема', 'channel' => 'Способ связи', 'comment' => 'Комментарий');
+        $data = array();
+        foreach ($labels as $key => $label) { $data[$key] = rgp_scalar($raw, $key, $key === 'comment' ? 5000 : ($key === 'address' ? 500 : 254)); }
+        $phone_key = $kind === 'registration' ? 'contactPhone' : 'phone';
+        $required = $kind === 'registration' ? array('name','company','address','edo','contactPhone','email','source') : array('name','phone');
+        foreach ($required as $key) { if ($data[$key] === '') { return rgp_form_error('Заполните поле «' . $labels[$key] . '».'); } }
+        if (!preg_match('/^[78]\d{10}$/', preg_replace('/\D/', '', $data[$phone_key]))) { return rgp_form_error('Введите полный российский номер телефона.'); }
+        if (($data['email'] !== '' && !is_email($data['email'])) || preg_match('/[\r\n]/', $data['email'])) { return rgp_form_error('Проверьте e-mail.'); }
+        if (!in_array(rgp_scalar($raw, 'privacy', 10), array('1','on'), true)) { return rgp_form_error('Необходимо согласие на обработку персональных данных.'); }
+        if ($kind === 'registration' && !in_array(rgp_scalar($raw, 'rules', 10), array('1','on'), true)) { return rgp_form_error('Подтвердите согласие с правилами конкурса.'); }
+        $body = ($kind === 'registration' ? 'Заявка на участие' : 'Обращение с сайта') . "\n\n";
+        foreach ($labels as $key => $label) { if ($data[$key] !== '') { $body .= $label . ': ' . $data[$key] . "\n"; } }
+        if ($kind === 'registration') {
+            $samples = $raw['samples'] ?? null;
+            if (!is_array($samples) || count($samples) < 1 || count($samples) > 50) { return rgp_form_error('Укажите от 1 до 50 образцов.'); }
+            $n = 0;
+            foreach ($samples as $sample) {
+                if (!is_array($sample)) { return rgp_form_error('Неверный формат образца.'); }
+                $name = rgp_scalar($sample, 'name', 200); $category = rgp_scalar($sample, 'category', 2);
+                $filtration = rgp_scalar($sample, 'filtration', 20); $alcohol = rgp_scalar($sample, 'alcohol', 6);
+                if (!$name || !ctype_digit($category) || (int) $category < 1 || (int) $category > 53 || !in_array($filtration, array('filtered','unfiltered'), true) || !preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $alcohol) || (float) $alcohol > 100) { return rgp_form_error('Проверьте название, стиль, фильтрацию и алкоголь каждого образца.'); }
+                $body .= "\nОбразец " . (++$n) . ': ' . $name . "\nСтиль №: " . $category . "\nФильтрация: " . ($filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное') . "\nСпирт, %: " . $alcohol . "\n";
+            }
+        }
+        $body .= "\nСогласие с обработкой данных: подтверждено." . ($kind === 'registration' ? "\nСогласие с правилами: подтверждено." : '') . "\nДата (UTC): " . gmdate('c');
+        return array('kind' => $kind, 'body' => $body, 'reply' => $data['email']);
+    } catch (InvalidArgumentException $e) { return rgp_form_error($e->getMessage()); }
+}
+function rgp_uploads($files, $kind) {
+    $flat = array();
+    foreach (array('files','requisites') as $key) {
+        if (!isset($files[$key])) { continue; }
+        $f = $files[$key];
+        if (!is_array($f) || !isset($f['name'], $f['error'], $f['tmp_name'], $f['size'])) { return rgp_form_error('Неверный формат вложения.'); }
+        $names = is_array($f['name']) ? $f['name'] : array($f['name']);
+        foreach ($names as $i => $name) {
+            $item = array('name' => $name, 'field' => $key);
+            foreach (array('error','tmp_name','size') as $attr) { $item[$attr] = is_array($f[$attr]) ? ($f[$attr][$i] ?? null) : $f[$attr]; }
+            if ($item['error'] === UPLOAD_ERR_NO_FILE) { continue; }
+            $flat[] = $item;
+        }
+    }
+    if ($kind === 'registration' && !array_filter($flat, function ($f) { return $f['field'] === 'requisites'; })) { return rgp_form_error('Прикрепите реквизиты предприятия.'); }
+    if (count($flat) > 9) { return rgp_form_error('Не более 9 вложений.'); }
+    $total = 0;
+    foreach ($flat as $item) {
+        if (!is_string($item['name']) || !is_string($item['tmp_name']) || $item['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($item['tmp_name'])) { return rgp_form_error('Ошибка загрузки вложения. Попробуйте ещё раз.'); }
+        $size = filesize($item['tmp_name']); $total += $size;
+        if (!$size || $total > 9 * 1024 * 1024) { return rgp_form_error('Общий размер вложений — не более 9 МБ.'); }
+        $ext = strtolower(pathinfo($item['name'], PATHINFO_EXTENSION));
+        $mimes = array('jpg'=>array('image/jpeg'),'jpeg'=>array('image/jpeg'),'png'=>array('image/png'),'gif'=>array('image/gif'),'pdf'=>array('application/pdf'),'txt'=>array('text/plain'),'zip'=>array('application/zip','application/x-zip-compressed'),'docx'=>array('application/zip','application/vnd.openxmlformats-officedocument.wordprocessingml.document'),'doc'=>array('application/msword','application/CDFV2','application/x-ole-storage'),'xls'=>array('application/vnd.ms-excel','application/CDFV2','application/x-ole-storage'));
+        $mime = (new finfo(FILEINFO_MIME_TYPE))->file($item['tmp_name']);
+        if (!isset($mimes[$ext]) || !in_array($mime, $mimes[$ext], true)) { return rgp_form_error('Недопустимый тип вложения: ' . sanitize_file_name($item['name'])); }
+        // Reject executable content even when disguised as a text or document file.
+        $prefix = file_get_contents($item['tmp_name'], false, null, 0, 4096);
+        if (stripos($prefix, '<?php') !== false || stripos($prefix, '<script') !== false) { return rgp_form_error('Недопустимое содержимое вложения.'); }
+    }
+    return $flat;
+}
+function rgp_deliver($data, $files) {
+    $recipient = get_option('rgp_recipient', 'mail@artatom.ru');
+    if (!is_email($recipient)) { return rgp_form_error('Почта оргкомитета не настроена.', 503); }
+    // Private, short-lived copies only, never wp-content/uploads or Media Library.
+    $dir = trailingslashit(sys_get_temp_dir()) . 'rgp-' . bin2hex(random_bytes(16));
+    if (!mkdir($dir, 0700)) { return rgp_form_error('Не удалось подготовить вложения.', 503); }
+    $attachments = array();
+    try {
+        foreach ($files as $i => $file) {
+            $path = $dir . '/' . $i . '-' . sanitize_file_name($file['name']);
+            if (!copy($file['tmp_name'], $path)) { return rgp_form_error('Ошибка обработки вложения.', 503); }
+            chmod($path, 0600); $attachments[] = $path;
+        }
+        $headers = array('Content-Type: text/plain; charset=UTF-8');
+        if ($data['reply']) { $headers[] = 'Reply-To: ' . sanitize_email($data['reply']); }
+        $ok = wp_mail($recipient, '[РОСГЛАВПИВО] ' . ($data['kind'] === 'registration' ? 'Заявка на участие' : 'Обращение с сайта'), $data['body'], $headers, $attachments);
+        return $ok ? true : rgp_form_error('Почтовый сервис не принял заявку. Повторите позже или свяжитесь с оргкомитетом.', 503);
+    } finally {
+        foreach (glob($dir . '/*') ?: array() as $file) { unlink($file); }
+        rmdir($dir);
+    }
+}
+add_action('admin_post_nopriv_rgp_submit', 'rgp_submit');
+add_action('admin_post_rgp_submit', 'rgp_submit');
+function rgp_submit() {
+    nocache_headers();
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') { wp_send_json_error(array('message' => 'Требуется POST.'), 405); }
+    if ((int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 10 * 1024 * 1024) { wp_send_json_error(array('message' => 'Запрос превышает 10 МБ.'), 413); }
+    $raw = wp_unslash($_POST);
+    if (!is_string($raw['rgp_nonce'] ?? null) || !wp_verify_nonce($raw['rgp_nonce'], 'rgp_submit')) { wp_send_json_error(array('message' => 'Обновите страницу и повторите отправку.'), 403); }
+    if (!empty($raw['website'])) { wp_send_json_error(array('message' => 'Отправка отклонена.'), 422); }
+    // Do not trust forwarded IP headers. Store only a salted IP hash for 10 minutes.
+    $key = 'rgp_rate_' . hash_hmac('sha256', $_SERVER['REMOTE_ADDR'] ?? '', wp_salt('nonce'));
+    $attempts = (int) get_transient($key);
+    if ($attempts >= 5) { wp_send_json_error(array('message' => 'Слишком много попыток. Повторите через 10 минут.'), 429); }
+    set_transient($key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
+    $result = rgp_validate($raw);
+    if (!is_wp_error($result)) {
+        $files = rgp_uploads($_FILES, $result['kind']);
+        $result = is_wp_error($files) ? $files : rgp_deliver($result, $files);
+    }
+    if (is_wp_error($result)) { wp_send_json_error(array('message' => $result->get_error_message()), $result->get_error_data()['status'] ?? 422); }
+    wp_send_json_success(array('message' => 'Заявка передана почтовому сервису. Оргкомитет свяжется с вами после проверки.'));
+}

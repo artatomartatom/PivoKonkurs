@@ -1,0 +1,8 @@
+{
+  "landingPage": "/",
+  "steps": [
+    { "step": "activatePlugin", "pluginPath": "rgp-site/rgp-site.php" },
+    { "step": "activateTheme", "themeFolderName": "rosglavpivo" },
+    { "step": "runPHP", "code": "<?php require '/wordpress/wp-load.php'; wp_set_current_user(1); for ($i=0;$i<30;$i++) { $r=rgp_import(); if(is_wp_error($r)){throw new Exception($r->get_error_message());} if($r===true)break; } if($r!==true)throw new Exception('Import unfinished'); update_option('blog_public',0);" }
+  ]
+}

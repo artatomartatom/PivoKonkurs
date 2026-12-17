@@ -8,3 +8,6 @@ build/
 .venv/
 test-results/
 playwright-report/
+
+# Download bundle is published as a GitHub Release asset, not stored in Git
+/wordpress-package.zip

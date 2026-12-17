@@ -1,6 +1,10 @@
 # РОСГЛАВПИВО® — вёрстка сайта
 
-Статический сайт: HTML, CSS и JavaScript без сборки и внешних runtime-зависимостей.
+Статический прототип: HTML, CSS и JavaScript без сборки и внешних runtime-зависимостей.
+
+## WordPress-версия
+
+Установочная тема и плагин: `wordpress/`. Сборка: `python3 scripts/build-wordpress.py`; результат — `dist/wordpress/rosglavpivo.zip` и `rgp-site.zip`. [Короткая инструкция](wordpress/QUICKSTART.md), [памятка администратора](wordpress/DEPLOY.md), [проверки](wordpress/tests/README.md). В WordPress обе формы отправляются сервером на изменяемую почту (по умолчанию `mail@artatom.ru`); ниже описан независимый статический прототип, где отправка остаётся демонстрационной.
 
 ## Просмотр
 
