@@ -118,14 +118,14 @@ test('на всех страницах используется формулир
 });
 
 for (const width of [320, 390, 1440]) {
-  test(`обложки презентаций ${width}px: первые слайды целиком и фото пивного конкурса`, async ({ page }) => {
+  test(`обложки презентаций ${width}px: первый слайд целиком и предоставленные фото конкурса`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/about.html');
     const images = page.locator('.about-media-card__image img');
     const sources = [
       'assets/img/presentations/contest-first-slide.jpg',
       'assets/img/presentations/media-awards-cover.jpg',
-      'assets/img/presentations/marketing-first-slide.jpg',
+      'assets/img/presentations/marketing-cover.jpg',
     ];
     for (let i = 0; i < sources.length; i++) {
       const image = images.nth(i);
@@ -133,7 +133,7 @@ for (const width of [320, 390, 1440]) {
       await expect(image).not.toHaveAttribute('alt', '');
       await image.scrollIntoViewIfNeeded();
       await expect.poll(() => image.evaluate(el => el.complete && el.naturalWidth > 0)).toBe(true);
-      if (i !== 1) {
+      if (i === 0) {
         await expect(image).toHaveCSS('object-fit', 'contain');
         await image.hover();
         await expect(image).toHaveCSS('transform', 'none');
