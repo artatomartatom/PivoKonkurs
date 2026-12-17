@@ -76,11 +76,5 @@
     "title": "Пивовар Виталий Болтинов (г. Тула)",
     "poster": "assets/img/video-posters/pivovar_boltinov_tula_mp4.svg",
     "kind": "editorial"
-  },
-  {
-    "video": "https://pivo-kon.test.artatom.ru/assets/chester_pub_brewery_pobeditel_r_2020_mp4.mp4",
-    "title": "Chester Pub Brewery — видеорепортаж о победителе конкурса «РОСГЛАВПИВО R — 2020»",
-    "poster": "assets/img/video-posters/chester_pub_brewery_pobeditel_r_2020_mp4.svg",
-    "kind": "editorial"
   }
 ]
