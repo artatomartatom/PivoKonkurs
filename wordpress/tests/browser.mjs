@@ -241,10 +241,17 @@ try {
   await page.locator('[data-rgp-save-photos]').click();
   await page.waitForFunction(() => document.querySelector('[data-rgp-status]').textContent === 'Фотогалерея сохранена.');
   await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
-  await page.locator('[name=rgp_recipient]').fill('replacement@example.org');
-  await page.locator('#submit').click();
-  ok(await page.locator('[name=rgp_recipient]').inputValue()==='replacement@example.org','admin recipient editable');
-  await page.locator('[name=rgp_recipient]').fill('mail@artatom.ru'); await page.locator('#submit').click();
+  await page.locator('[name=rgp_recipient]').fill('replacement@example.org, second@example.org');
+  await page.locator('[name=rgp_recipient_registration]').fill('jury@example.org');
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#submit').click()]);
+  ok(await page.locator('[name=rgp_recipient]').inputValue()==='replacement@example.org\nsecond@example.org' && await page.locator('[name=rgp_recipient_registration]').inputValue()==='jury@example.org','admin: several recipients and per-form list saved');
+  await page.locator('[name=rgp_recipient]').fill('ok@example.org, wrong-address');
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#submit').click()]);
+  ok((await page.locator('.notice-error').filter({hasText:'wrong-address'}).count())===1,'admin: invalid recipient rejected with its address');
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
+  ok(await page.locator('[name=rgp_recipient]').inputValue()==='replacement@example.org\nsecond@example.org','admin: invalid list does not overwrite saved recipients');
+  await page.locator('[name=rgp_recipient]').fill('mail@artatom.ru'); await page.locator('[name=rgp_recipient_registration]').fill('');
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#submit').click()]);
   await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
   ok(await page.locator('#rgp-smtp-host').isHidden(),'SMTP fields hidden in hosting mode');
   await page.locator('[name=rgp_mail_mode][value=smtp]').check(); ok(await page.locator('#rgp-smtp-host').isVisible(),'SMTP fields shown for SMTP mode');
@@ -261,6 +268,30 @@ try {
   ok(await page.evaluate(() => window.RGPFormConfig.deadline) === '2030-12-30T18:00:00+03:00', 'editable timer deadline');
   await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
   await page.locator('[name=rgp_deadline]').fill(originalDeadline); await page.locator('#submit').click();
+  // Группа «Менеджер заявок»: только раздел «Заявки».
+  await api.get('/rgp-tests.php?mode=manager');
+  const managerContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); managerContext.setDefaultTimeout(90000); managerContext.setDefaultNavigationTimeout(90000);
+  const manager = await managerContext.newPage();
+  await manager.goto(base+'/wp-login.php');
+  await manager.locator('#user_login').fill('manager'); await manager.locator('#user_pass').fill('rgp-test-local-only');
+  await Promise.all([manager.waitForURL('**post_type=rgp_lead**',{waitUntil:'load'}),manager.locator('#wp-submit').click()]);
+  ok((await manager.locator('#the-list .row-title').count())>=1 && await manager.locator('#adminmenu a[href*="post_type=rgp_lead"]').count()>=1 && await manager.locator('#menu-dashboard').count()===0 && await manager.locator('#toplevel_page_rgp-site, #menu-pages, #menu-posts, #menu-media, #menu-settings, #menu-appearance, #menu-plugins, #menu-tools').count()===0 && await manager.locator('#adminmenu a[href="users.php"]').count()===0,'leads manager lands on requests, sees no site management');
+  await Promise.all([manager.waitForURL('**/post.php?post=*',{waitUntil:'load'}),manager.locator('#the-list .row-title').first().click()]);
+  ok(await manager.locator('#rgp_lead_data').count()===1 && await manager.locator('#rgp-lead-status').count()===1,'leads manager opens a request card');
+  await manager.locator('#rgp-lead-note').fill('Менеджер: принято');
+  await Promise.all([manager.waitForURL('**rgp_lead_msg=saved**'),manager.locator('#rgp_lead_work button[name=save]').click()]);
+  ok(await manager.locator('#rgp-lead-note').inputValue()==='Менеджер: принято','leads manager saves notes');
+  await manager.goto(base+'/wp-admin/edit.php?post_type=rgp_lead');
+  const managerCsv=await (await manager.request.get(await manager.locator('a',{hasText:'Скачать CSV'}).getAttribute('href'))).text();
+  ok(managerCsv.charCodeAt(0)===0xFEFF && managerCsv.includes('Менеджер: принято'),'leads manager exports CSV');
+  let denied=0;
+  for (const path of ['/wp-admin/admin.php?page=rgp-settings','/wp-admin/admin.php?page=rgp-site','/wp-admin/post-new.php?post_type=page','/wp-admin/users.php','/wp-admin/edit.php?post_type=rgp_jury','/wp-admin/options-general.php']) {
+    const r=await manager.goto(base+path); const body=await manager.content();
+    if (r.status()===403 || /не разрешено|Недостаточно прав|not allowed/i.test(body)) denied++; else console.log('NOT DENIED',path,r.status());
+  }
+  ok(denied===6,'leads manager denied settings, content, pages and users');
+  await manager.goto(base+'/wp-admin/'); ok(manager.url().includes('post_type=rgp_lead'),'leads manager dashboard redirects to requests');
+  await managerContext.close();
   for(const width of [390,768,1440]) {
     await page.setViewportSize({width,height:900}); await page.goto(base+'/');
     ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'responsive width '+width);

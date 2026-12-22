@@ -68,11 +68,14 @@ function rgp_mail_settings_fields() {
 add_action('admin_post_rgp_mail_test', function () {
     if (!current_user_can('manage_options')) { wp_die('Недостаточно прав.', 403); }
     check_admin_referer('rgp_mail_test');
-    $to = is_string($_POST['rgp_test_to'] ?? null) ? sanitize_email(wp_unslash($_POST['rgp_test_to'])) : '';
-    if (!is_email($to)) { $to = get_option('rgp_recipient', 'mail@artatom.ru'); }
-    $GLOBALS['rgp_mail_error'] = '';
-    $ok = wp_mail($to, '[РОСГЛАВПИВО] Тестовое письмо', "Это тестовое письмо с сайта " . home_url('/') . ".\nЕсли вы его получили, отправка заявок работает. Проверьте также, не попало ли письмо в «Спам».\n\nДата: " . wp_date('d.m.Y H:i:s'), array('Content-Type: text/plain; charset=UTF-8'));
-    set_transient('rgp_mail_test_' . get_current_user_id(), array('ok' => $ok, 'to' => $to, 'error' => $GLOBALS['rgp_mail_error'] ?? ''), 300);
+    $list = rgp_parse_emails(is_string($_POST['rgp_test_to'] ?? null) ? wp_unslash($_POST['rgp_test_to']) : '');
+    $list = is_wp_error($list) || !$list ? rgp_recipients() : $list;
+    $ok = true; $errors = array();
+    foreach ($list as $to) {
+        $GLOBALS['rgp_mail_error'] = '';
+        if (!wp_mail($to, '[РОСГЛАВПИВО] Тестовое письмо', "Это тестовое письмо с сайта " . home_url('/') . ".\nЕсли вы его получили, отправка заявок работает. Проверьте также, не попало ли письмо в «Спам».\n\nДата: " . wp_date('d.m.Y H:i:s'), array('Content-Type: text/plain; charset=UTF-8'))) { $ok = false; $errors[] = $to . ': ' . (($GLOBALS['rgp_mail_error'] ?? '') ?: 'отказ почтовой функции'); }
+    }
+    set_transient('rgp_mail_test_' . get_current_user_id(), array('ok' => $ok, 'to' => implode(', ', $list), 'error' => implode('; ', $errors)), 300);
     wp_safe_redirect(admin_url('admin.php?page=rgp-settings#rgp-mail-test')); exit;
 });
 function rgp_mail_test_form() {
@@ -84,5 +87,5 @@ function rgp_mail_test_form() {
         else { echo '<div class="notice notice-error inline"><p>Письмо не отправлено. ' . ($result['error'] ? 'Ошибка: <code>' . esc_html($result['error']) . '</code>' : 'Почтовая функция сервера вернула отказ.') . '</p></div>'; }
     }
     echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="rgp_mail_test">'; wp_nonce_field('rgp_mail_test');
-    echo '<p><label>Кому <input type="email" name="rgp_test_to" class="regular-text" value="' . esc_attr(get_option('rgp_recipient', 'mail@artatom.ru')) . '"></label> <button class="button">Отправить тестовое письмо</button></p><p class="description">Сначала сохраните настройки выше.</p></form>';
+    echo '<p><label>Кому <input type="text" name="rgp_test_to" class="large-text" value="' . esc_attr(implode(', ', rgp_recipients())) . '"></label> <button class="button">Отправить тестовое письмо</button></p><p class="description">Сначала сохраните настройки выше.</p></form>';
 }

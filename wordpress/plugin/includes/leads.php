@@ -8,13 +8,19 @@ if (!defined('ABSPATH')) { exit; }
 const RGP_LEAD_STATUSES = array('new' => 'Новая', 'work' => 'В работе', 'done' => 'Обработана', 'spam' => 'Спам / не актуально');
 const RGP_LEAD_KINDS = array('contact' => 'Обращение', 'registration' => 'Заявка на участие');
 
+const RGP_LEADS_ROLE = 'rgp_leads_manager';
+/** Users who may open requests but not the site management (the «Менеджер заявок» group and similar). */
+function rgp_leads_only_user() { return current_user_can('rgp_manage_leads') && !current_user_can('edit_pages'); }
 function rgp_leads_enabled() { return (bool) get_option('rgp_leads_store', 1); }
 
 add_action('init', function () {
     $cap = 'rgp_manage_leads';
     register_post_type('rgp_lead', array(
         'labels' => array('name' => 'Заявки', 'singular_name' => 'Заявка', 'edit_item' => 'Заявка', 'all_items' => 'Заявки', 'search_items' => 'Найти заявку', 'not_found' => 'Заявок пока нет', 'not_found_in_trash' => 'В корзине заявок нет'),
-        'public' => false, 'show_ui' => true, 'show_in_menu' => false, 'show_in_rest' => false, 'exclude_from_search' => true,
+        'public' => false, 'show_ui' => true,
+        // Staff of the «Менеджер заявок» group get the native top-level menu (WordPress only grants list access that way
+        // to users without edit_posts); everybody else finds «Заявки» inside the РОСГЛАВПИВО menu.
+        'show_in_menu' => rgp_leads_only_user(), 'menu_icon' => 'dashicons-email-alt', 'menu_position' => 2, 'show_in_rest' => false, 'exclude_from_search' => true,
         'supports' => false, 'map_meta_cap' => false, 'delete_with_user' => false, 'rewrite' => false, 'query_var' => false,
         'capabilities' => array(
             'edit_post' => $cap, 'read_post' => $cap, 'delete_post' => $cap, 'edit_posts' => $cap, 'edit_others_posts' => $cap,
@@ -23,6 +29,8 @@ add_action('init', function () {
             'create_posts' => 'do_not_allow',
         ),
     ));
+    // Separate group for staff who handle only requests: no access to pages, content, settings or other users.
+    if (!get_role(RGP_LEADS_ROLE)) { add_role(RGP_LEADS_ROLE, 'Менеджер заявок', array('read' => true, $cap => true)); }
     if (get_option('rgp_leads_caps') !== '1') {
         $admin = get_role('administrator'); if ($admin) { $admin->add_cap($cap); }
         update_option('rgp_leads_caps', '1', false);
@@ -76,9 +84,25 @@ function rgp_lead_mail_files($id) {
     return $out;
 }
 function rgp_lead_mail_status($id, $result) {
-    update_post_meta($id, '_rgp_mail', is_wp_error($result) ? 'failed' : 'sent');
-    update_post_meta($id, '_rgp_mail_error', is_wp_error($result) ? wp_slash(trim(($GLOBALS['rgp_mail_error'] ?? '') ?: $result->get_error_message())) : '');
+    $data = is_wp_error($result) ? (array) $result->get_error_data() : array();
+    $sent = is_wp_error($result) ? (array) ($data['sent'] ?? array()) : rgp_recipients(get_post_meta($id, '_rgp_kind', true));
+    $before = (array) get_post_meta($id, '_rgp_mail_sent_to', true);
+    update_post_meta($id, '_rgp_mail_sent_to', array_values(array_unique(array_filter(array_merge($before, $sent)))));
+    update_post_meta($id, '_rgp_mail', is_wp_error($result) ? ($sent ? 'partial' : 'failed') : 'sent');
+    $error = '';
+    if (is_wp_error($result)) {
+        $error = trim(($GLOBALS['rgp_mail_error'] ?? '') ?: $result->get_error_message());
+        if (!empty($data['failed'])) { $error = 'Не доставлено: ' . implode('; ', array_map(function ($to, $e) { return $to . ' — ' . $e; }, array_keys($data['failed']), $data['failed'])); }
+    }
+    update_post_meta($id, '_rgp_mail_error', wp_slash($error));
     update_post_meta($id, '_rgp_mail_time', time());
+}
+/** Human-readable mail state of a lead. */
+function rgp_lead_mail_label($m) {
+    if ($m === 'sent') { return '✓ отправлено'; }
+    if ($m === 'partial') { return '<strong class="rgp-lead-failed">⚠ не всем получателям</strong>'; }
+    if ($m === 'failed') { return '<strong class="rgp-lead-failed">✗ не отправлено</strong>'; }
+    return '—';
 }
 function rgp_lead_delete_files($id, $folder = '') {
     $folder = $folder ?: rgp_lead_folder($id);
@@ -90,23 +114,40 @@ add_action('rgp_leads_cleanup', function () {
     foreach (get_posts(array('post_type' => 'rgp_lead', 'post_status' => 'any', 'posts_per_page' => 200, 'fields' => 'ids', 'date_query' => array(array('before' => $days . ' days ago')))) as $id) { wp_delete_post($id, true); }
 });
 function rgp_leads_count($key, $value) {
-    $q = new WP_Query(array('post_type' => 'rgp_lead', 'post_status' => 'private', 'posts_per_page' => 1, 'fields' => 'ids', 'no_found_rows' => false, 'meta_query' => array(array('key' => $key, 'value' => $value))));
+    $q = new WP_Query(array('post_type' => 'rgp_lead', 'post_status' => 'private', 'posts_per_page' => 1, 'fields' => 'ids', 'no_found_rows' => false, 'meta_query' => array(array('key' => $key, 'value' => $value, 'compare' => is_array($value) ? 'IN' : '='))));
     return (int) $q->found_posts;
 }
 
 /* ----- Админка ----- */
 add_action('admin_menu', function () {
-    $new = rgp_leads_count('_rgp_status', 'new');
-    add_submenu_page('rgp-site', 'Заявки', 'Заявки' . ($new ? ' <span class="awaiting-mod">' . $new . '</span>' : ''), 'rgp_manage_leads', 'edit.php?post_type=rgp_lead', '', 1);
+    $new = rgp_leads_count('_rgp_status', 'new'); $title = 'Заявки' . ($new ? ' <span class="awaiting-mod">' . $new . '</span>' : '');
+    if (rgp_leads_only_user()) {
+        global $menu; foreach ((array) $menu as $i => $item) { if (($item[2] ?? '') === 'edit.php?post_type=rgp_lead') { $menu[$i][0] = $title; } }
+        // A second item keeps the submenu: WordPress drops a lone «all items» entry and then cannot resolve the page parent
+        // for users without edit_posts.
+        add_submenu_page('edit.php?post_type=rgp_lead', 'Новые заявки', 'Новые' . ($new ? ' <span class="awaiting-mod">' . $new . '</span>' : ''), 'rgp_manage_leads', 'edit.php?post_type=rgp_lead&rgp_status=new');
+        remove_menu_page('index.php'); return;
+    }
+    add_submenu_page('rgp-site', 'Заявки', $title, 'rgp_manage_leads', 'edit.php?post_type=rgp_lead', '', 1);
 }, 20);
-add_filter('parent_file', function ($parent) { $s = get_current_screen(); return $s && $s->post_type === 'rgp_lead' ? 'rgp-site' : $parent; });
+add_filter('parent_file', function ($parent) { $s = get_current_screen(); return $s && $s->post_type === 'rgp_lead' && !rgp_leads_only_user() ? 'rgp-site' : $parent; });
+// The «Менеджер заявок» group lands on the requests list instead of an empty dashboard.
+add_filter('login_redirect', function ($to, $requested, $user) {
+    if ($user instanceof WP_User && $user->has_cap('rgp_manage_leads') && !$user->has_cap('edit_pages') && (!$requested || $requested === admin_url())) { return admin_url('edit.php?post_type=rgp_lead'); }
+    return $to;
+}, 10, 3);
+add_action('load-index.php', function () { if (rgp_leads_only_user()) { wp_safe_redirect(admin_url('edit.php?post_type=rgp_lead')); exit; } });
+add_action('admin_bar_menu', function ($bar) {
+    if (!rgp_leads_only_user()) { return; }
+    $bar->add_node(array('id' => 'rgp-leads', 'title' => 'Заявки', 'href' => admin_url('edit.php?post_type=rgp_lead')));
+}, 80);
 add_filter('submenu_file', function ($file) { $s = get_current_screen(); return $s && $s->post_type === 'rgp_lead' ? 'edit.php?post_type=rgp_lead' : $file; });
 add_action('admin_notices', function () {
     if (!current_user_can('rgp_manage_leads')) { return; }
-    $failed = rgp_leads_count('_rgp_mail', 'failed');
-    if ($failed) { echo '<div class="notice notice-error"><p>Писем по заявкам не отправлено: <strong>' . $failed . '</strong>. Заявки сохранены в разделе <a href="' . esc_url(admin_url('edit.php?post_type=rgp_lead&rgp_mail=failed')) . '">«Заявки»</a>. Проверьте <a href="' . esc_url(admin_url('admin.php?page=rgp-settings')) . '">настройки почты</a>, затем нажмите «Отправить письмо повторно».</p></div>'; }
+    $failed = rgp_leads_count('_rgp_mail', array('failed', 'partial'));
+    if ($failed) { echo '<div class="notice notice-error"><p>Писем по заявкам не отправлено: <strong>' . $failed . '</strong>. Заявки сохранены в разделе <a href="' . esc_url(admin_url('edit.php?post_type=rgp_lead&rgp_mail=failed')) . '">«Заявки»</a>. ' . (current_user_can('manage_options') ? 'Проверьте <a href="' . esc_url(admin_url('admin.php?page=rgp-settings')) . '">настройки почты</a>, затем нажмите' : 'Сообщите администратору сайта или нажмите в карточке заявки') . ' «Отправить письмо повторно».</p></div>'; }
     if (isset($_GET['rgp_lead_msg']) && is_string($_GET['rgp_lead_msg'])) {
-        $msg = array('sent' => array('success', 'Письмо отправлено.'), 'failed' => array('error', 'Письмо снова не отправлено. Текст ошибки — в карточке заявки.'), 'saved' => array('success', 'Заявка сохранена.'))[sanitize_key($_GET['rgp_lead_msg'])] ?? null;
+        $msg = array('sent' => array('success', 'Письмо отправлено.'), 'failed' => array('error', 'Письмо не дошло до всех или части получателей. Текст ошибки — в карточке заявки.'), 'saved' => array('success', 'Заявка сохранена.'))[sanitize_key($_GET['rgp_lead_msg'])] ?? null;
         if ($msg) { echo '<div class="notice notice-' . $msg[0] . ' is-dismissible"><p>' . esc_html($msg[1]) . '</p></div>'; }
     }
 });
@@ -121,7 +162,7 @@ add_action('manage_rgp_lead_posts_custom_column', function ($column, $id) {
         if ($email) { echo '<br><a href="mailto:' . esc_attr($email) . '">' . esc_html($email) . '</a>'; }
     }
     if ($column === 'rgp_status') { $s = get_post_meta($id, '_rgp_status', true); echo '<span class="rgp-lead-status rgp-lead-status--' . esc_attr($s) . '">' . esc_html(RGP_LEAD_STATUSES[$s] ?? $s) . '</span>'; }
-    if ($column === 'rgp_mail') { $m = get_post_meta($id, '_rgp_mail', true); echo $m === 'sent' ? '✓ отправлено' : ($m === 'failed' ? '<strong class="rgp-lead-failed">✗ не отправлено</strong>' : '—'); }
+    if ($column === 'rgp_mail') { echo rgp_lead_mail_label(get_post_meta($id, '_rgp_mail', true)); }
 }, 10, 2);
 add_filter('post_row_actions', function ($actions, $post) {
     if ($post->post_type !== 'rgp_lead') { return $actions; }
@@ -145,7 +186,7 @@ add_action('restrict_manage_posts', function ($type) {
     $get = function ($k) { return is_string($_GET[$k] ?? null) ? sanitize_key($_GET[$k]) : ''; };
     echo '<select name="rgp_kind"><option value="">Все формы</option>'; foreach (RGP_LEAD_KINDS as $k => $l) { echo '<option value="' . $k . '" ' . selected($get('rgp_kind'), $k, false) . '>' . esc_html($l) . '</option>'; } echo '</select>';
     echo '<select name="rgp_status"><option value="">Все статусы</option>'; foreach (RGP_LEAD_STATUSES as $k => $l) { echo '<option value="' . $k . '" ' . selected($get('rgp_status'), $k, false) . '>' . esc_html($l) . '</option>'; } echo '</select>';
-    echo '<select name="rgp_mail"><option value="">Письмо: любое</option><option value="failed" ' . selected($get('rgp_mail'), 'failed', false) . '>Письмо не отправлено</option><option value="sent" ' . selected($get('rgp_mail'), 'sent', false) . '>Письмо отправлено</option></select>';
+    echo '<select name="rgp_mail"><option value="">Письмо: любое</option><option value="failed" ' . selected($get('rgp_mail'), 'failed', false) . '>Письмо не отправлено (всем или части)</option><option value="sent" ' . selected($get('rgp_mail'), 'sent', false) . '>Письмо отправлено</option></select>';
 });
 add_action('manage_posts_extra_tablenav', function ($which) {
     $s = get_current_screen(); if ($which !== 'top' || !$s || $s->post_type !== 'rgp_lead') { return; }
@@ -156,7 +197,8 @@ function rgp_leads_meta_query() {
     $mq = array();
     foreach (array('rgp_kind' => '_rgp_kind', 'rgp_status' => '_rgp_status', 'rgp_mail' => '_rgp_mail') as $param => $key) {
         $v = is_string($_GET[$param] ?? null) ? sanitize_key($_GET[$param]) : '';
-        if ($v !== '') { $mq[] = array('key' => $key, 'value' => $v); }
+        if ($v === 'failed' && $key === '_rgp_mail') { $mq[] = array('key' => $key, 'value' => array('failed', 'partial'), 'compare' => 'IN'); }
+        elseif ($v !== '') { $mq[] = array('key' => $key, 'value' => $v); }
     }
     return $mq;
 }
@@ -208,11 +250,12 @@ function rgp_lead_work_box($post) {
     echo '</select></p><p><label for="rgp-lead-note"><strong>Заметка (видна только в админке)</strong></label><textarea id="rgp-lead-note" class="widefat" rows="5" name="rgp_lead_note">' . esc_textarea(get_post_meta($post->ID, '_rgp_note', true)) . '</textarea></p>';
     echo '<p><button class="button button-primary button-large" type="submit" name="save" value="1">Сохранить</button></p><hr>';
     $mail = get_post_meta($post->ID, '_rgp_mail', true);
-    echo '<p><strong>Письмо на почту:</strong> ' . ($mail === 'sent' ? '✓ отправлено' : ($mail === 'failed' ? '<span class="rgp-lead-failed">✗ не отправлено</span>' : '—'));
+    echo '<p><strong>Письмо на почту:</strong> ' . rgp_lead_mail_label($mail);
     $time = (int) get_post_meta($post->ID, '_rgp_mail_time', true); if ($time) { echo '<br><small>' . esc_html(wp_date('d.m.Y H:i', $time)) . '</small>'; }
     $error = get_post_meta($post->ID, '_rgp_mail_error', true); if ($error) { echo '<br><small>Ошибка: ' . esc_html($error) . '</small>'; }
     echo '</p><p><a class="button" href="' . esc_url(wp_nonce_url(admin_url('admin-post.php?action=rgp_lead_resend&lead=' . $post->ID), 'rgp_lead_resend_' . $post->ID)) . '">Отправить письмо ' . ($mail === 'sent' ? 'ещё раз' : 'повторно') . '</a></p>';
-    echo '<p class="description">Получатель: ' . esc_html(get_option('rgp_recipient', 'mail@artatom.ru')) . '</p><hr>';
+    $kind = get_post_meta($post->ID, '_rgp_kind', true); $got = (array) get_post_meta($post->ID, '_rgp_mail_sent_to', true);
+    echo '<p class="description">Получатели этой формы: ' . esc_html(implode(', ', rgp_recipients($kind))) . ($got ? '<br>Уже получили: ' . esc_html(implode(', ', $got)) : '') . ($mail === 'partial' ? '<br>Повторная отправка уйдёт только тем, кто письмо не получил.' : '') . '</p><hr>';
     echo '<p><a class="submitdelete" href="' . esc_url(get_delete_post_link($post->ID)) . '">Переместить в корзину</a></p>';
 }
 add_action('save_post_rgp_lead', function ($id) {
@@ -246,7 +289,9 @@ add_action('admin_post_rgp_lead_file', function () {
 });
 function rgp_lead_resend($id) {
     $data = array('kind' => get_post_meta($id, '_rgp_kind', true), 'body' => get_post_meta($id, '_rgp_body', true), 'reply' => get_post_meta($id, '_rgp_reply', true));
-    $result = rgp_deliver($data, rgp_lead_mail_files($id)); rgp_lead_mail_status($id, $result);
+    $only = null;
+    if (get_post_meta($id, '_rgp_mail', true) === 'partial') { $only = array_values(array_diff(rgp_recipients($data['kind']), (array) get_post_meta($id, '_rgp_mail_sent_to', true))); }
+    $result = rgp_deliver($data, rgp_lead_mail_files($id), $only); rgp_lead_mail_status($id, $result);
     return !is_wp_error($result);
 }
 add_action('admin_post_rgp_lead_resend', function () {

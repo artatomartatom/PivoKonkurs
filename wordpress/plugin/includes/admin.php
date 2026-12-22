@@ -38,9 +38,14 @@ function rgp_admin_settings() {
     if(!current_user_can('manage_options')){return;}
     if(isset($_POST['rgp_recipient'])){
         check_admin_referer('rgp_settings');
-        $recipient=is_string($_POST['rgp_recipient'])?sanitize_email(wp_unslash($_POST['rgp_recipient'])):'';
-        if(is_email($recipient)){
-            update_option('rgp_recipient',$recipient);
+        $lists=array();$errors=array();
+        foreach(array('rgp_recipient'=>'Общие получатели','rgp_recipient_registration'=>'Заявки на участие','rgp_recipient_contact'=>'Обращения') as $key=>$label){
+            $parsed=rgp_parse_emails(is_string($_POST[$key]??null)?wp_unslash($_POST[$key]):'');
+            if(is_wp_error($parsed)){$errors[]=$label.': '.$parsed->get_error_message();}else{$lists[$key]=$parsed;}
+        }
+        if(!$errors&&!$lists['rgp_recipient']){$errors[]='Укажите хотя бы один общий адрес.';}
+        if(!$errors){
+            foreach($lists as $key=>$list){update_option($key,implode(', ',$list));}
             $date=is_string($_POST['rgp_deadline']??null)?wp_unslash($_POST['rgp_deadline']):'';
             if(preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$date)&&strtotime($date.':00+03:00')!==false){update_option('rgp_deadline',$date);}
             update_option('rgp_map_key',sanitize_text_field(is_string($_POST['rgp_map_key']??null)?wp_unslash($_POST['rgp_map_key']):''));
@@ -49,14 +54,18 @@ function rgp_admin_settings() {
             update_option('rgp_leads_days',min(3650,absint($_POST['rgp_leads_days']??365)));
             $editor=get_role('editor');if($editor){if(empty($_POST['rgp_leads_editors'])){$editor->remove_cap('rgp_manage_leads');}else{$editor->add_cap('rgp_manage_leads');}}
             echo '<div class="notice notice-success"><p>Настройки сохранены.</p></div>';
-        }else{echo '<div class="notice notice-error"><p>Неверный e-mail получателя. Настройки не сохранены.</p></div>';}
+        }else{echo '<div class="notice notice-error"><p>Настройки не сохранены. '.esc_html(implode(' ',$errors)).'</p></div>';}
     }
     $editor=get_role('editor');
     echo '<div class="wrap"><h1>Почта и настройки</h1><form method="post">';wp_nonce_field('rgp_settings');
-    echo '<h2>Заявки</h2><table class="form-table"><tr><th><label for="rgp-recipient">Получатель писем обеих форм</label></th><td><input type="email" id="rgp-recipient" name="rgp_recipient" class="regular-text" required value="'.esc_attr(get_option('rgp_recipient','mail@artatom.ru')).'"><p class="description">Не меняет публичные контакты сайта.</p></td></tr>';
+    $list=function($key,$default=''){return str_replace(', ',"\n",(string)get_option($key,$default));};
+    echo '<h2>Заявки</h2><table class="form-table"><tr><th><label for="rgp-recipient">Получатели писем обеих форм</label></th><td><textarea id="rgp-recipient" name="rgp_recipient" class="large-text" rows="3" required>'.esc_textarea($list('rgp_recipient','mail@artatom.ru')).'</textarea><p class="description">Один или несколько адресов — каждый с новой строки или через запятую (до 20). Каждый получает отдельное письмо с вложениями. Не меняет публичные контакты сайта.</p></td></tr>';
+    echo '<tr><th><label for="rgp-recipient-registration">Только для заявок на участие</label></th><td><textarea id="rgp-recipient-registration" name="rgp_recipient_registration" class="large-text" rows="2">'.esc_textarea($list('rgp_recipient_registration')).'</textarea><p class="description">Необязательно. Если заполнено, заявки на участие уходят сюда вместо общего списка.</p></td></tr>';
+    echo '<tr><th><label for="rgp-recipient-contact">Только для обращений (вопросы)</label></th><td><textarea id="rgp-recipient-contact" name="rgp_recipient_contact" class="large-text" rows="2">'.esc_textarea($list('rgp_recipient_contact')).'</textarea><p class="description">Необязательно. Если заполнено, формы «Задать вопрос» уходят сюда вместо общего списка.</p></td></tr>';
     echo '<tr><th>Сохранять заявки в админке</th><td><label><input type="checkbox" name="rgp_leads_store" value="1" '.checked(rgp_leads_enabled(),true,false).'> Да — раздел «Заявки»: статус, заметки, вложения, повторная отправка письма, CSV</label><p class="description">Заявка сохраняется до отправки письма, поэтому сбой почты её не теряет. Хранение персональных данных на сайте должно быть отражено в политике обработки данных.</p></td></tr>';
     echo '<tr><th><label for="rgp-leads-days">Автоудаление заявок</label></th><td>через <input id="rgp-leads-days" class="small-text" type="number" min="0" max="3650" name="rgp_leads_days" value="'.(int)get_option('rgp_leads_days',365).'"> дней (0 — не удалять). Вложения удаляются вместе с заявкой.</td></tr>';
-    echo '<tr><th>Доступ к заявкам</th><td>Администраторы.'.($editor?' <label><input type="checkbox" name="rgp_leads_editors" value="1" '.checked($editor->has_cap('rgp_manage_leads'),true,false).'> также роль «Редактор»</label>':'').'</td></tr></table>';
+    $managers=count(get_users(array('role'=>RGP_LEADS_ROLE,'fields'=>'ID')));
+    echo '<tr><th>Доступ к заявкам</th><td><p>Администраторы — всегда.</p><p><strong>Группа «Менеджер заявок»</strong> — только раздел «Заявки»: просмотр, статус, заметки, вложения, повторная отправка письма, CSV. Страницы, контент, настройки и пользователи им недоступны. Сейчас в группе: '.$managers.'. <a href="'.esc_url(admin_url('user-new.php')).'">Добавить сотрудника</a> (роль «Менеджер заявок») · <a href="'.esc_url(admin_url('users.php?role='.RGP_LEADS_ROLE)).'">список</a>.</p>'.($editor?'<p><label><input type="checkbox" name="rgp_leads_editors" value="1" '.checked($editor->has_cap('rgp_manage_leads'),true,false).'> также роль «Редактор» (редакторы контента сайта)</label></p>':'').'</td></tr></table>';
     rgp_mail_settings_fields();
     echo '<h2>Сайт</h2><table class="form-table"><tr><th><label for="rgp-deadline">Окончание приёма заявок</label></th><td><input type="datetime-local" id="rgp-deadline" name="rgp_deadline" required value="'.esc_attr(get_option('rgp_deadline','2026-12-31T23:59')).'"><p class="description">Московское время. Меняет оба таймера; даты в текстах страниц/FAQ меняются отдельно.</p></td></tr><tr><th><label for="rgp-map-key">Ключ API Яндекс.Карт</label></th><td><input type="text" id="rgp-map-key" name="rgp_map_key" class="regular-text" value="'.esc_attr(get_option('rgp_map_key','')).'"><p class="description">Необязательный публичный ключ, ограничьте его вашим доменом в кабинете Яндекса.</p></td></tr></table>';
     submit_button('Сохранить настройки');

@@ -87,9 +87,36 @@ function rgp_uploads($files, $kind) {
     }
     return $flat;
 }
-function rgp_deliver($data, $files) {
-    $recipient = get_option('rgp_recipient', 'mail@artatom.ru');
-    if (!is_email($recipient)) { return rgp_form_error('Почта оргкомитета не настроена.', 503); }
+/** Splits a list of addresses (comma, semicolon, space or new line). Returns unique valid addresses or WP_Error. */
+function rgp_parse_emails($text, $max = 20) {
+    $out = array(); $bad = array();
+    foreach (preg_split('/[\s,;]+/u', (string) $text, -1, PREG_SPLIT_NO_EMPTY) as $part) {
+        $email = strtolower(sanitize_email($part));
+        if ($email === '' || !is_email($email)) { $bad[] = $part; continue; }
+        $out[$email] = $email;
+    }
+    if ($bad) { return new WP_Error('rgp_email', 'Неверный e-mail: ' . implode(', ', array_map('sanitize_text_field', $bad))); }
+    if (count($out) > $max) { return new WP_Error('rgp_email', 'Слишком много адресов: не больше ' . $max . '.'); }
+    return array_values($out);
+}
+/** Recipients of a form: its own list when filled in, otherwise the common list. */
+function rgp_recipients($kind = '') {
+    if (in_array($kind, array('registration', 'contact'), true)) {
+        $own = rgp_parse_emails(get_option('rgp_recipient_' . $kind, ''));
+        if (!is_wp_error($own) && $own) { return $own; }
+    }
+    $common = rgp_parse_emails(get_option('rgp_recipient', 'mail@artatom.ru'));
+    return is_wp_error($common) ? array() : $common;
+}
+/**
+ * Sends one separate letter to every recipient (addresses do not see each other, one bad mailbox does not block the rest).
+ * $only limits delivery to the given addresses (resend to those who did not get it). Returns true or WP_Error with
+ * data ['sent' => delivered addresses, 'failed' => address => error].
+ */
+function rgp_deliver($data, $files, $only = null) {
+    $recipients = rgp_recipients($data['kind'] ?? '');
+    if (is_array($only) && $only) { $recipients = array_values(array_intersect($recipients, $only)) ?: $recipients; }
+    if (!$recipients) { return rgp_form_error('Почта оргкомитета не настроена.', 503); }
     // Private, short-lived copies only, never wp-content/uploads or Media Library.
     $dir = trailingslashit(sys_get_temp_dir()) . 'rgp-' . bin2hex(random_bytes(16));
     if (!mkdir($dir, 0700)) { return rgp_form_error('Не удалось подготовить вложения.', 503); }
@@ -102,9 +129,17 @@ function rgp_deliver($data, $files) {
         }
         $headers = array('Content-Type: text/plain; charset=UTF-8');
         if ($data['reply']) { $headers[] = 'Reply-To: ' . sanitize_email($data['reply']); }
+        $subject = '[РОСГЛАВПИВО] ' . ($data['kind'] === 'registration' ? 'Заявка на участие' : 'Обращение с сайта');
+        $sent = array(); $failed = array();
+        foreach ($recipients as $to) {
+            $GLOBALS['rgp_mail_error'] = '';
+            if (wp_mail($to, $subject, $data['body'], $headers, $attachments)) { $sent[] = $to; }
+            else { $failed[$to] = trim($GLOBALS['rgp_mail_error'] ?? '') ?: 'почтовая функция сервера вернула отказ'; }
+        }
         $GLOBALS['rgp_mail_error'] = '';
-        $ok = wp_mail($recipient, '[РОСГЛАВПИВО] ' . ($data['kind'] === 'registration' ? 'Заявка на участие' : 'Обращение с сайта'), $data['body'], $headers, $attachments);
-        return $ok ? true : rgp_form_error('Почтовый сервис не принял заявку. Повторите позже или свяжитесь с оргкомитетом.', 503);
+        if (!$failed) { return true; }
+        $message = $sent ? 'Письмо дошло не до всех получателей.' : 'Почтовый сервис не принял заявку. Повторите позже или свяжитесь с оргкомитетом.';
+        return new WP_Error('rgp_mail', $message, array('status' => 503, 'sent' => $sent, 'failed' => $failed));
     } finally {
         foreach (glob($dir . '/*') ?: array() as $file) { unlink($file); }
         rmdir($dir);
@@ -139,6 +174,8 @@ function rgp_submit() {
                 $result = true; $message = 'Заявка принята. Оргкомитет свяжется с вами после проверки.';
             } else {
                 $result = rgp_deliver($result, $files);
+                // Without storage the request counts as accepted once at least one recipient got the letter.
+                if (is_wp_error($result) && !empty($result->get_error_data()['sent'])) { $result = true; $message = 'Заявка принята. Оргкомитет свяжется с вами после проверки.'; }
             }
         }
     }

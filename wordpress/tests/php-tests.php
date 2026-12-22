@@ -9,6 +9,11 @@ if (isset($_GET['mode'])) {
     if ($mode === 'clearleads') { foreach (get_posts(array('post_type'=>'rgp_lead','post_status'=>'any','posts_per_page'=>-1,'fields'=>'ids')) as $id) { wp_delete_post($id, true); } update_option('rgp_leads_store', 1); }
     if ($mode === 'nostore' || $mode === 'store') { update_option('rgp_leads_store', $mode === 'store' ? 1 : 0); }
     if ($mode === 'login') { wp_set_password('rgp-test-local-only', 1); }
+    if ($mode === 'manager') {
+        $u = get_user_by('login', 'manager');
+        $id = $u ? $u->ID : wp_insert_user(array('user_login' => 'manager', 'user_email' => 'manager@example.org', 'user_pass' => 'rgp-test-local-only', 'role' => RGP_LEADS_ROLE));
+        wp_set_password('rgp-test-local-only', $id); (new WP_User($id))->set_role(RGP_LEADS_ROLE);
+    }
     if ($mode === 'capture') {
         $mail = json_decode(file_get_contents(sys_get_temp_dir().'/rgp-test-mail.json'), true);
         $mail['attachments_exist'] = array_map('file_exists', $mail['attachments']);
@@ -93,6 +98,28 @@ try {
     rgp_assert_test(count(call_user_func($exporters['rgp-leads']['callback'], 'test@example.org', 1)['data']) >= 1, 'leads: privacy export by e-mail');
     call_user_func($erasers['rgp-leads']['callback'], 'test@example.org', 1);
     rgp_assert_test(!get_post($fresh), 'leads: privacy erase by e-mail');
+    // Несколько получателей.
+    $log = sys_get_temp_dir().'/rgp-test-mails.json'; $sent = function () use ($log) { return is_file($log) ? array_column(json_decode(file_get_contents($log), true), 'to') : array(); };
+    rgp_assert_test(rgp_parse_emails("A@example.org, b@example.org;\n b@example.org  c@example.org") === array('a@example.org','b@example.org','c@example.org'), 'recipients: list parsed, normalised, deduplicated');
+    rgp_assert_test(is_wp_error(rgp_parse_emails('a@example.org, not-an-email')) && is_wp_error(rgp_parse_emails(implode(',', array_map(function ($i) { return "u$i@example.org"; }, range(1, 21))))), 'recipients: invalid address and too many rejected');
+    update_option('rgp_recipient', 'a@example.org, b@example.org'); update_option('rgp_recipient_registration', 'reg@example.org'); update_option('rgp_recipient_contact', '');
+    @unlink($log);
+    rgp_assert_test(rgp_deliver(rgp_validate($contact), array()) === true && $sent() === array('a@example.org','b@example.org'), 'recipients: separate letter to each address');
+    @unlink($log); rgp_deliver(rgp_validate($registration), array());
+    rgp_assert_test($sent() === array('reg@example.org') && rgp_recipients('contact') === array('a@example.org','b@example.org'), 'recipients: own list per form, common list as fallback');
+    update_option('rgp_test_mail_fail_to', array('b@example.org'));
+    $lead = rgp_lead_store(rgp_validate($contact), array()); rgp_lead_mail_status($lead, rgp_deliver(rgp_validate($contact), array()));
+    rgp_assert_test(get_post_meta($lead, '_rgp_mail', true) === 'partial' && strpos(get_post_meta($lead, '_rgp_mail_error', true), 'b@example.org') !== false && get_post_meta($lead, '_rgp_mail_sent_to', true) === array('a@example.org') && rgp_leads_count('_rgp_mail', array('failed','partial')) >= 1, 'recipients: partial delivery flagged with failed address');
+    delete_option('rgp_test_mail_fail_to'); @unlink($log);
+    rgp_assert_test(rgp_lead_resend($lead) && get_post_meta($lead, '_rgp_mail', true) === 'sent' && $sent() === array('b@example.org'), 'recipients: resend goes only to the missed address');
+    update_option('rgp_test_mail_fail_to', array('a@example.org'));
+    rgp_assert_test(is_wp_error(rgp_deliver(rgp_validate($contact), array())) && !empty(rgp_deliver(rgp_validate($contact), array())->get_error_data()['sent']), 'recipients: one bad mailbox does not block the others');
+    delete_option('rgp_test_mail_fail_to'); wp_delete_post($lead, true);
+    update_option('rgp_recipient', 'mail@artatom.ru'); delete_option('rgp_recipient_registration'); delete_option('rgp_recipient_contact');
+    // Группа «Менеджер заявок».
+    $role = get_role(RGP_LEADS_ROLE);
+    rgp_assert_test($role && $role->has_cap('rgp_manage_leads') && $role->has_cap('read'), 'leads role: access to requests');
+    rgp_assert_test(!$role->has_cap('edit_pages') && !$role->has_cap('edit_posts') && !$role->has_cap('manage_options') && !$role->has_cap('upload_files') && !$role->has_cap('list_users'), 'leads role: no site management');
     // Отправитель и SMTP.
     $saved = get_option('rgp_mail', null);
     update_option('rgp_mail', array('from' => 'noreply@artatom.ru', 'from_name' => 'РОСГЛАВПИВО', 'mode' => 'smtp', 'host' => 'mail.example.org', 'port' => 587, 'secure' => 'tls', 'user' => 'noreply@artatom.ru', 'pass' => 'secret-test'));

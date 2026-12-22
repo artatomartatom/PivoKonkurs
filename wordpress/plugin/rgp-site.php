@@ -2,7 +2,7 @@
 /**
  * Plugin Name: RGP Site — контент и заявки
  * Description: Импорт сайта, структурированное управление контентом, медиагалерея, заявки в админке и отправка писем.
- * Version: 2.1.0
+ * Version: 2.2.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
