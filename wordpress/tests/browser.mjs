@@ -237,6 +237,32 @@ try {
   await page.goBack();await page.locator('[name=rgp_description]').fill(oldDescription);await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#publish').click()]);
   const redirect=await api.get('/about.html',{maxRedirects:0});
   ok(redirect.status()===301 && redirect.headers().location.endsWith('/about/'),'legacy .html redirects to canonical URL');
+  // Site-wide captions: changed once for every video.
+  await page.goto(base+'/wp-admin/edit.php?post_type=rgp_video');
+  await Promise.all([page.waitForURL('**/post.php?post=*',{waitUntil:'load'}),page.locator('#the-list .row-title').first().click()]);
+  const videoForm=await page.evaluate(()=>({copies:[...document.querySelectorAll('#rgp-cms-fields input, #rgp-cms-fields textarea')].some(i=>/Не удалось загрузить видео|Открыть видео отдельным файлом/.test(i.value)),note:!!document.querySelector('.rgp-ui-note a[href*="rgp-ui-texts"]')}));
+  ok(!videoForm.copies&&videoForm.note,'video form without player captions, link to «Общие надписи»');
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-ui-texts');
+  const oldCaption=await page.locator('#rgp-ui-video_error').inputValue();
+  await page.locator('#rgp-ui-video_error').fill('Видео не открылось — общий текст');
+  await Promise.all([page.waitForURL('**saved=1**'),page.getByRole('button',{name:'Сохранить надписи'}).click()]);
+  await page.goto(base+'/gallery/');
+  ok(await page.locator('.media-player__error',{hasText:'Видео не открылось — общий текст'}).count()===9,'one caption change updates all 9 gallery videos');
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-ui-texts');await page.locator('#rgp-ui-video_error').fill(oldCaption);
+  await Promise.all([page.waitForURL('**saved=1**'),page.getByRole('button',{name:'Сохранить надписи'}).click()]);
+  // Linked blocks: a copy on another page points to the one block to edit.
+  await page.goto(base+'/wp-admin/edit.php?post_type=rgp_block&s='+encodeURIComponent('Используем файлы cookie'));
+  const cookieRows=await page.locator('#the-list .row-title').filter({hasText:'Используем файлы cookie'}).evaluateAll(a=>a.map(x=>x.href));
+  let copyShown=false,sourceShown=false;
+  for (const href of cookieRows) {
+    await page.goto(href);
+    if (await page.locator('.rgp-shared-notice a',{hasText:'Редактировать общий блок'}).count()===1&&await page.locator('#rgp-cms-fields .rgp-fields').count()===0) copyShown=true;
+    if (await page.locator('.rgp-shared-notice',{hasText:'Изменения текстов применяются сразу'}).count()===1&&await page.locator('#rgp-cms-fields .rgp-fields').count()===1) sourceShown=true;
+  }
+  ok(copyShown&&sourceShown,'linked copy: link to the shared block instead of fields; shared block lists its pages');
+  await page.goto(base+'/wp-admin/admin.php?page=rgp-content');
+  await Promise.all([page.waitForURL('**target=**'),page.locator('.rgp-page-tabs a',{hasText:'Вопрос-ответ'}).click()]);
+  ok(await page.locator('.rgp-shared-badge').count()>0,'page block list marks shared blocks');
   // Links: stored as site paths, picked from the page list; labels show texts instead of %%RGP_…%% references.
   for (const title of ['Экспертное жюри','Организаторы конкурса']) {
     await page.goto(base+'/wp-admin/edit.php?post_type=rgp_block&posts_per_page=100');

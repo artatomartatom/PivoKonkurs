@@ -16,8 +16,8 @@ add_action('admin_notices',function(){
 });
 function rgp_admin_assets() {
     wp_enqueue_media();wp_enqueue_editor();
-    wp_enqueue_style('rgp-admin',plugins_url('admin/admin.css',RGP_SITE_FILE),array(),'3.1.0');
-    wp_enqueue_script('rgp-admin',plugins_url('admin/admin.js',RGP_SITE_FILE),array('jquery','jquery-ui-sortable','editor'),'3.1.0',true);
+    wp_enqueue_style('rgp-admin',plugins_url('admin/admin.css',RGP_SITE_FILE),array(),'3.2.0');
+    wp_enqueue_script('rgp-admin',plugins_url('admin/admin.js',RGP_SITE_FILE),array('jquery','jquery-ui-sortable','editor'),'3.2.0',true);
     wp_add_inline_script('rgp-admin','window.RGPAdmin='.wp_json_encode(array('ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('rgp_admin'))).';','before');
 }
 add_action('admin_enqueue_scripts',function($hook){

@@ -98,19 +98,19 @@ function rgp_cms_view($id,$view='default') {
     $views=get_post_meta($id,'_rgp_views',true)?:array();
     $template=$views[$view]??($views['default']??reset($views));
     if (!is_string($template)) { return ''; }
-    $schema=get_post_meta($id,'_rgp_schema',true)?:array(); $values=rgp_cms_values($id);
-    $replace=array('%%RGP_title%%'=>esc_html($post->post_title));
+    $schema=get_post_meta($id,'_rgp_schema',true)?:array(); $values=rgp_shared_values($id,rgp_cms_values($id));
+    $replace=array('%%RGP_title%%'=>esc_html(rgp_shared_title($post)));
     foreach ($schema as $key=>$field) {
         // Format, size and pages always describe the file that is selected now.
         if (rgp_cms_is_filemeta($field)) { $replace['%%RGP_'.$key.'%%']=esc_html(rgp_cms_filemeta_value($schema,$values,$key)); continue; }
         $replace['%%RGP_'.$key.'%%']=rgp_cms_format($values[$key]??($field['default']??''),$field['type']);
     }
-    $html=strtr($template,$replace);
+    $html=rgp_ui_render(strtr($template,$replace));
     if($post->post_type==='rgp_document'){
         $html=preg_replace_callback('~(<span class="doc__name">)([^<]*)(</span>)~u',function($m){return $m[1].preg_replace('/(№.+)$/u','<span class="doc__number">$1</span>',$m[2]).$m[3];},$html);
         $file=$values['document_file']??'';$read=$values['read_url']??'';$actions='';
         if($read!==''){$actions.='<a class="legal-text-button" href="'.esc_attr($read).'">Читать на сайте ↗</a>';}
-        if($file!==''){$actions.='<a class="legal-text-button" href="'.esc_attr($file).'" target="_blank" rel="noopener">Открыть PDF ↗</a><a class="legal-text-button" href="'.esc_attr($file).'" download>Скачать ↓</a>';}
+        if($file!==''){$actions.='<a class="legal-text-button" href="'.esc_attr($file).'" target="_blank" rel="noopener">'.esc_html(rgp_ui('pdf_open')).'</a><a class="legal-text-button" href="'.esc_attr($file).'" download>'.esc_html(rgp_ui('download')).'</a>';}
         else{$actions.='<span class="rgp-missing-file">Файл пока не опубликован</span>';}
         $html=str_replace('[rgp_document_actions]',$actions,$html);
     }

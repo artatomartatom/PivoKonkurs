@@ -71,7 +71,7 @@ function rgp_render_season($post, $v) {
         $html .= '<div class="winners-videos">';
         foreach ($videos as $r) {
             $t = trim((string) ($r['title'] ?? '')) ?: 'Видео ' . $year; $src = rgp_cms_format($r['video'], 'video'); $poster = trim((string) ($r['poster'] ?? ''));
-            $html .= '<div class="winners-video"><h4>' . esc_html($t) . '</h4><div class="media-player"><video controls playsinline preload="none" aria-label="' . esc_attr($t) . '" src="' . $src . '"' . ($poster !== '' ? ' poster="' . rgp_cms_format($poster, 'image') . '"' : '') . '>Ваш браузер не поддерживает встроенное видео.</video><p class="media-player__error" role="status" hidden>Не удалось загрузить видео. Попробуйте открыть файл по ссылке ниже.</p><a class="media-player__link" href="' . $src . '" target="_blank" rel="noopener" aria-label="Открыть видео отдельным файлом: ' . esc_attr($t) . '">Открыть видео отдельным файлом ↗</a></div></div>';
+            $html .= '<div class="winners-video"><h4>' . esc_html($t) . '</h4><div class="media-player"><video controls playsinline preload="none" aria-label="' . esc_attr($t) . '" src="' . $src . '"' . ($poster !== '' ? ' poster="' . rgp_cms_format($poster, 'image') . '"' : '') . '>' . esc_html(rgp_ui('video_unsupported')) . '</video><p class="media-player__error" role="status" hidden>' . esc_html(rgp_ui('video_error')) . '</p><a class="media-player__link" href="' . $src . '" target="_blank" rel="noopener" aria-label="' . esc_attr(preg_replace('/\s*[↗↓]$/u', '', rgp_ui('video_open')) . ': ' . $t) . '">' . esc_html(rgp_ui('video_open')) . '</a></div></div>';
         }
         $html .= '</div>';
     }
@@ -256,7 +256,7 @@ function rgp_cms_fill($id, $template) {
     $schema = get_post_meta($id, '_rgp_schema', true) ?: array(); $values = rgp_cms_values($id);
     $replace = array('%%RGP_title%%' => esc_html(get_the_title($id)));
     foreach ($schema as $k => $f) { $replace['%%RGP_' . $k . '%%'] = rgp_cms_format($values[$k] ?? ($f['default'] ?? ''), $f['type']); }
-    return strtr($template, $replace);
+    return rgp_ui_render(strtr($template, $replace));
 }
 /** [start, end) of the element starting at $start, counting nested tags of the same name. */
 function rgp_html_element_bounds($html, $start, $tag) {
@@ -378,6 +378,7 @@ function rgp_cms_upgrade_v3() {
     update_option('rgp_cms_groups', $groups, false);
     update_option('rgp_cms_version', 3, false);
     rgp_links_upgrade();
+    rgp_shared_upgrade();
 }
 add_action('admin_init', function () {
     if ((int) get_option('rgp_cms_version') === 2 && current_user_can('edit_pages')) { rgp_cms_upgrade_v3(); }

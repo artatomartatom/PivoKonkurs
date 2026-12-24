@@ -46,4 +46,6 @@ $about=$render('about');$check('public about shows v1 edit',strpos($about,'Ко�
 $check('public footer shows v1 phone',strpos($about,'8 495 111-22-33')!==false&&strpos($about,'tel:84951112233')!==false);
 $check('categories re-extracted on upgrade',count(rgp_category_map())===53&&(int)get_option('rgp_cms_version')===3);
 $check('no unresolved placeholders after upgrade',!preg_match('/\[rgp_(collection|field|menu|gallery)|%%RGP_/',$faq.$awards.$about));
+$linked=get_posts(array('post_type'=>'rgp_block','post_status'=>'any','posts_per_page'=>-1,'meta_key'=>'_rgp_shared_from','fields'=>'ids'));
+$check('repeated blocks linked and interface captions site-wide after upgrade',(int)get_option('rgp_shared_version')===1&&count($linked)>=20&&strpos(rgp_render(get_page_by_path('gallery')->post_content),'Не удалось загрузить видео')!==false);
 wp_send_json(array('passed'=>!in_array(false,$checks,true),'checks'=>$checks));

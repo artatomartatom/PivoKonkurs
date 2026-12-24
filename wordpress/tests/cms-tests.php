@@ -90,6 +90,32 @@ try{
     rgp_check(rgp_cms_page_path('jury.html#experts')==='/jury/#experts'&&rgp_cms_page_path('index.html')==='/'&&rgp_cms_page_path(home_url('/about/'))==='/about/'&&rgp_cms_page_path('https://example.org/jury.html')==='https://example.org/jury.html'&&rgp_cms_clean('faq.html','url')==='/faq/','page link normalisation');
     $html_links=0;$url_fields=0;foreach(get_posts(array('post_type'=>array_keys(rgp_cms_types()),'post_status'=>'any','posts_per_page'=>-1)) as $p){$sc=rgp_cms_schema($p->ID);$vals=rgp_cms_values($p->ID);foreach($sc as $k=>$f){if(($f['type']??'')==='url'){$url_fields++;if(preg_match('~\.html(?:[#?]|$)~',(string)($vals[$k]??''))){$html_links++;}}}}
     rgp_check($url_fields>0&&$html_links===0&&(int)get_option('rgp_links_version')===1,'no stored links to .html files ('.$url_fields.' link fields)');
+    // v3.2: interface captions and blocks repeated on several pages are edited once.
+    $ui_copies=0;foreach(get_posts(array('post_type'=>array_keys(rgp_cms_types()),'post_status'=>'any','posts_per_page'=>-1)) as $p){$vals=rgp_cms_values($p->ID);foreach(rgp_cms_schema($p->ID) as $k=>$f){foreach(rgp_ui_defaults() as $d){if(($f['type']??'')==='text'&&trim((string)($vals[$k]??''))===$d['text']){$ui_copies++;}}}}
+    rgp_check($ui_copies===0&&(int)get_option('rgp_shared_version')===1,'no per-record copies of interface captions');
+    $gallery_page=get_page_by_path('gallery');$winners_page=get_page_by_path('winners');
+    update_option('rgp_ui_texts',array('video_error'=>'Видео временно недоступно — общий текст'));
+    $g=rgp_render($gallery_page->post_content);$w=rgp_render($winners_page->post_content);
+    rgp_check(substr_count($g,'Видео временно недоступно — общий текст')===9&&substr_count($w,'Видео временно недоступно — общий текст')===4&&strpos($g.$w,'Не удалось загрузить видео')===false,'video caption changed once: 9 gallery + 4 winners videos');
+    delete_option('rgp_ui_texts');
+    rgp_check(substr_count(rgp_render($gallery_page->post_content),'Не удалось загрузить видео')===9&&strpos(rgp_render($gallery_page->post_content),'%%RGP_')===false,'default interface caption');
+    $cookie=null;foreach(get_posts(array('post_type'=>'rgp_block','post_status'=>'publish','posts_per_page'=>-1,'orderby'=>'ID','order'=>'ASC')) as $p){if(strpos($p->post_title,'Используем файлы cookie')===0&&!rgp_shared_source($p->ID)&&rgp_shared_copies($p->ID)){$cookie=$p;break;}}
+    rgp_check($cookie&&count(rgp_shared_copies($cookie->ID))>=7,'repeated cookie notice linked to one block');
+    $copies=rgp_shared_copies($cookie->ID);$cv=rgp_cms_values($cookie->ID);$ck=null;foreach(rgp_cms_schema($cookie->ID) as $k=>$f){if($f['type']==='text'||$f['type']==='inline'){$ck=$k;break;}}
+    $old=$cv[$ck];$cv[$ck]='Общий текст cookie для проверки';wp_update_post(wp_slash(array('ID'=>$cookie->ID,'post_content'=>wp_json_encode($cv,JSON_UNESCAPED_UNICODE))));
+    $shown=0;foreach(array('about','jury','registration','winners','awards','gallery','faq','legal') as $slug){if(strpos(rgp_render(get_page_by_path($slug)->post_content),'Общий текст cookie для проверки')!==false){$shown++;}}
+    rgp_check($shown===8,'one edit of a linked block shows on 8 pages');
+    $first=$copies[0];rgp_shared_detach($first->ID);
+    rgp_check(!get_post_meta($first->ID,'_rgp_shared_from',true)&&in_array('Общий текст cookie для проверки',rgp_cms_values($first->ID),true),'detached copy keeps current texts');
+    $cv[$ck]='Второй общий текст';wp_update_post(wp_slash(array('ID'=>$cookie->ID,'post_content'=>wp_json_encode($cv,JSON_UNESCAPED_UNICODE))));
+    rgp_check(strpos(rgp_cms_view($first->ID),'Второй общий текст')===false&&strpos(rgp_cms_view($copies[1]->ID),'Второй общий текст')!==false,'detached copy independent, others follow');
+    $cv[$ck]=$old;wp_update_post(wp_slash(array('ID'=>$cookie->ID,'post_content'=>wp_json_encode($cv,JSON_UNESCAPED_UNICODE))));
+    $fv=rgp_cms_values($first->ID);$fv[array_search('Общий текст cookie для проверки',$fv,true)]=$old;wp_update_post(wp_slash(array('ID'=>$first->ID,'post_content'=>wp_json_encode($fv,JSON_UNESCAPED_UNICODE))));
+    rgp_shared_link();rgp_check((int)get_post_meta($first->ID,'_rgp_shared_from',true)===$cookie->ID,'identical block linked again');
+    wp_trash_post($cookie->ID);
+    rgp_check(!get_post_meta($copies[0]->ID,'_rgp_shared_from',true)&&(int)get_post_meta($copies[1]->ID,'_rgp_shared_from',true)===$copies[0]->ID&&strpos(wp_strip_all_tags(rgp_cms_view($copies[1]->ID)),mb_substr(wp_strip_all_tags($old),0,25))!==false,'removing the source block keeps the copies');
+    add_filter('wp_untrash_post_status','wp_untrash_post_set_previous_status',10,3);wp_untrash_post($cookie->ID);rgp_shared_link();
+    rgp_check(get_post_status($cookie->ID)==='publish'&&count(rgp_shared_copies($cookie->ID))===count($copies)&&!rgp_shared_copies($copies[0]->ID),'restored block linked again');
     // v3: captcha and extension hooks.
     update_option('rgp_captcha',array('provider'=>'yandex','site_key'=>'site-test','secret'=>'secret-test'),false);
     add_action('rgp_form_fields',function($kind){echo '<span class="hooked-'.esc_attr($kind).'"></span>';});

@@ -55,6 +55,8 @@ add_action('add_meta_boxes',function($type,$post){
 add_filter('use_block_editor_for_post',function($use,$post){return isset(rgp_cms_types()[$post->post_type])||get_post_meta($post->ID,'_rgp_managed',true)?false:$use;},20,2);
 function rgp_cms_fields_box($post) {
     $data=rgp_cms_edit_data($post);wp_nonce_field('rgp_cms_content','rgp_content_nonce');
+    if(isset($_GET['rgp_unshared'])){echo '<div class="notice notice-success inline"><p>Блок стал отдельным: изменения его текстов теперь касаются только этой страницы.</p></div>';}
+    if(rgp_shared_edit_notice($post)){return;}
     if(!empty($data['new'])){
         $selected=is_string($_GET['rgp_model']??null)?sanitize_key($_GET['rgp_model']):'';$models=rgp_cms_models($post->post_type);$natives=rgp_native_models()[$post->post_type]??array();
         if($post->post_type!=='rgp_season'){
@@ -105,6 +107,7 @@ function rgp_cms_fields_box($post) {
         if(empty($data['native'])&&rgp_cms_is_technical($field)){$tech.=$html;}else{echo $html;}
     }
     echo '</div>';
+    if(strpos($views,'%%RGP_UI_')!==false){echo '<p class="description rgp-ui-note">Служебные надписи этого элемента (сообщения видеоплеера, «Открыть ↗», «Скачать ↓» и т. п.) общие для всего сайта и меняются один раз: <a href="'.esc_url(admin_url('admin.php?page=rgp-ui-texts')).'">РОСГЛАВПИВО → Общие надписи</a>.</p>';}
     if($tech!==''){echo '<details class="rgp-tech"><summary>Служебные подписи, иконки и подсказки для экранного диктора — менять обычно не нужно</summary><div class="rgp-fields">'.$tech.'</div></details>';}
     $related=array();foreach($data['views']??array() as $view){preg_match_all('/\[rgp_collection group="([^"]+)"\]/',$view,$m);$related=array_merge($related,$m[1]);}
     if($related){echo '<h3>Связанные разделы</h3><ul>';foreach(array_unique($related) as $g){$info=rgp_cms_groups()[$g]??null;if($info){echo '<li><a href="'.esc_url(admin_url('edit.php?post_type='.$info['type'].'&rgp_group='.$g)).'">'.esc_html($info['label']).'</a></li>';}}echo '</ul>';}
@@ -112,7 +115,7 @@ function rgp_cms_fields_box($post) {
 /** Readable field caption: placeholders of other fields in imported labels are replaced by their current text. */
 function rgp_cms_field_caption($label,$data,$post) {
     // Referenced texts may themselves contain references: resolve them (a few levels deep), then drop leftovers.
-    $raw=function($key)use($data,$post){$v=$key==='title'?$post->post_title:($data['values'][$key]??($data['schema'][$key]['default']??''));return is_scalar($v)?(string)$v:'';};
+    $raw=function($key)use($data,$post){if(strpos($key,'UI_')===0){return rgp_ui(substr($key,3));}$v=$key==='title'?$post->post_title:($data['values'][$key]??($data['schema'][$key]['default']??''));return is_scalar($v)?(string)$v:'';};
     $expand=function($text,$depth)use(&$expand,$raw){return preg_replace_callback('/%%RGP_(\w+)%%/',function($m)use($expand,$raw,$depth){return $depth>3?'':$expand($raw($m[1]),$depth+1);},$text);};
     $label=preg_replace_callback('/%%RGP_(\w+)%%/',function($m)use($expand,$raw){
         $v=trim(preg_replace('/\s+/u',' ',wp_strip_all_tags($expand($raw($m[1]),1))));
@@ -176,6 +179,7 @@ add_filter('wp_insert_post_data',function($data,$postarr){
     $type=$data['post_type'];if(!isset(rgp_cms_types()[$type])||!isset($_POST['rgp_content_nonce'])){return $data;}
     $id=absint($postarr['ID']??0);
     if(!is_string($_POST['rgp_content_nonce'])||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['rgp_content_nonce'])),'rgp_cms_content')||!current_user_can($id?'edit_post':'edit_pages',$id)){return $data;}
+    if($id&&rgp_shared_source($id)){return $data;}
     $schema=$id?rgp_cms_schema($id):array();
     if(!$schema){$key=is_string($_POST['rgp_model']??null)?sanitize_key($_POST['rgp_model']):'';$schema=rgp_cms_new_model($type,$key)[0]['schema']??array();}
     $input=isset($_POST['rgp_values'])&&is_array($_POST['rgp_values'])?wp_unslash($_POST['rgp_values']):array();$values=array();$old=$id?rgp_cms_values($id):array();
@@ -234,7 +238,7 @@ function rgp_cms_pages_admin() {
             echo '<ul class="rgp-order-list" data-rgp-order="'.esc_attr($key).'">';
             foreach(get_posts(array('post_type'=>$type,'post_status'=>array('publish','draft','pending','private','future'),'posts_per_page'=>-1,'orderby'=>array('menu_order'=>'ASC','ID'=>'ASC'))) as $p){
                 if(!in_array($key,get_post_meta($p->ID,'_rgp_groups',true)?:array(),true)){continue;}
-                echo '<li data-id="'.$p->ID.'"><span class="dashicons dashicons-menu"></span><a href="'.esc_url(get_edit_post_link($p->ID)).'">'.esc_html($p->post_title!==''?$p->post_title:'(без названия)').'</a> <span>'.esc_html($p->post_status==='publish'?'Опубликовано':'Скрыто / черновик').'</span></li>';
+                echo '<li data-id="'.$p->ID.'"><span class="dashicons dashicons-menu"></span><a href="'.esc_url(get_edit_post_link($p->ID)).'">'.esc_html($p->post_title!==''?$p->post_title:'(без названия)').'</a> <span>'.esc_html($p->post_status==='publish'?'Опубликовано':'Скрыто / черновик').'</span>'.(rgp_shared_source($p->ID)||($isblock&&rgp_shared_copies($p->ID))?' <span class="rgp-shared-badge" title="Тексты блока общие для нескольких страниц">общий блок</span>':'').'</li>';
             }
             echo '</ul><p>';
             if($type==='rgp_season'){echo '<a class="button button-primary" href="'.esc_url(admin_url('post-new.php?post_type=rgp_season&rgp_group='.$key)).'">Добавить сезон</a> ';}
@@ -259,7 +263,7 @@ add_action('admin_post_rgp_duplicate',function(){
     $id=absint($_GET['id']??0);$source=get_post($id);
     if(!$source||!isset(rgp_cms_types()[$source->post_type])||!current_user_can('edit_post',$id)){wp_die('Недостаточно прав.',403);}check_admin_referer('rgp_duplicate_'.$id);
     if($source->post_type==='rgp_block'&&preg_match('/<form\b/i',implode('',get_post_meta($id,'_rgp_views',true)?:array()))){wp_die('Блок с формой нельзя дублировать: на странице должна оставаться одна форма.');}
-    $new=wp_insert_post(wp_slash(array('post_type'=>$source->post_type,'post_status'=>'draft','post_title'=>$source->post_title.' — копия','post_content'=>$source->post_content,'menu_order'=>$source->menu_order+1)),true);
+    $new=wp_insert_post(wp_slash(array('post_type'=>$source->post_type,'post_status'=>'draft','post_title'=>$source->post_title.' — копия','post_content'=>wp_json_encode(rgp_shared_values($id,rgp_cms_values($id)),JSON_UNESCAPED_UNICODE),'menu_order'=>$source->menu_order+1)),true);
     if(is_wp_error($new)){wp_die(esc_html($new->get_error_message()));}
     foreach(array('_rgp_schema','_rgp_views','_rgp_groups','_rgp_native') as $key){$v=get_post_meta($id,$key,true);if($v!==''){update_post_meta($new,$key,wp_slash($v));}}update_post_meta($new,'_rgp_fresh',1);
     wp_safe_redirect(get_edit_post_link($new,'raw'));exit;
