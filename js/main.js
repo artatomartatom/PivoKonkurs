@@ -122,12 +122,16 @@
   var cdDays = document.querySelector('[data-cd-days]');
   if (cdDays) {
     var deadline = new Date('2026-12-31T23:59:59+03:00');
-    var left = Math.ceil((deadline - new Date()) / 86400000);
+    var left = rgpDaysLeft(deadline);
+    var cdDate = document.querySelector('.hero__countdown-date');
+    if (cdDate) cdDate.textContent = rgpDeadlineDate(deadline);
     if (left > 0) {
       cdDays.textContent = left;
+      var cdLabel = cdDays.parentNode.querySelector('.label');
+      if (cdLabel) cdLabel.textContent = rgpDaysWord(left);
     } else {
       var box = document.querySelector('[data-countdown]');
-      if (box) box.textContent = 'Приём заявок открыт';
+      if (box) box.textContent = 'Приём заявок завершён';
     }
   }
 
@@ -370,6 +374,24 @@
    - если закрыть крестиком — сохраняем в sessionStorage до конца сессии вкладки
    - если просто закрыть сайт — при новом визите покажется снова
 ---------------------------------------------------------------- */
+/* Общие правила для всех счётчиков: одна дата окончания, один способ подсчёта дней. */
+function rgpDaysLeft(deadline) {
+  var diff = deadline - new Date();
+  return diff > 0 ? Math.ceil(diff / 864e5) : 0;
+}
+function rgpDaysWord(n) {
+  var a = n % 100, b = n % 10;
+  if (a > 10 && a < 20) return 'дней';
+  return b === 1 ? 'день' : (b > 1 && b < 5 ? 'дня' : 'дней');
+}
+/* «31 декабря 2026» по московскому времени. */
+function rgpDeadlineDate(deadline) {
+  try {
+    var parts = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }).formatToParts(deadline);
+    var get = function (t) { return (parts.filter(function (p) { return p.type === t; })[0] || {}).value || ''; };
+    return get('day') + '\u00a0' + get('month') + ' ' + get('year');
+  } catch (e) { return ''; }
+}
 function initDeadlinePopup() {
   var pop = document.querySelector('[data-deadline-popup]');
   if (!pop) return;
@@ -378,11 +400,16 @@ function initDeadlinePopup() {
 
   var dayEl = pop.querySelector('[data-pop-days]');
 
+  var dateEl = pop.querySelector('.dpop__date');
+  var dateText = rgpDeadlineDate(deadline);
+  if (dateEl && dateText) dateEl.textContent = 'Приём заявок завершится ' + dateText + '\u00a0года';
+  if (rgpDaysLeft(deadline) <= 0) return; // срок прошёл — окно не показываем
+
   function tick() {
-    var diff = deadline - new Date();
-    if (diff < 0) diff = 0;
-    var d = Math.floor(diff / 864e5);
+    var d = rgpDaysLeft(deadline);
     if (dayEl) dayEl.textContent = d;
+    var word = dayEl && dayEl.parentNode.querySelector('i');
+    if (word) word.textContent = rgpDaysWord(d);
   }
   tick();
   setInterval(tick, 60000);

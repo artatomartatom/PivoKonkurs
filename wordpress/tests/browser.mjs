@@ -328,6 +328,8 @@ try {
   await page.locator('[name=rgp_deadline]').fill('2030-12-30T18:00'); await page.locator('#submit').click();
   await page.goto(base+'/');
   ok(await page.evaluate(() => window.RGPFormConfig.deadline) === '2030-12-30T18:00:00+03:00', 'editable timer deadline');
+  const timers = await page.evaluate(() => ({ hero: document.querySelector('[data-cd-days]').textContent, heroDate: document.querySelector('.hero__countdown-date').textContent, pop: document.querySelector('[data-pop-days]').textContent, popWord: document.querySelector('[data-pop-days]').parentNode.querySelector('i').textContent, popDate: document.querySelector('.dpop__date').textContent, expected: String(Math.ceil((new Date('2030-12-30T18:00:00+03:00') - new Date()) / 864e5)) }));
+  ok(timers.hero === timers.expected && timers.pop === timers.expected && timers.heroDate === '30\u00a0декабря 2030' && timers.popDate === 'Приём заявок завершится 30\u00a0декабря 2030\u00a0года' && ['день','дня','дней'].includes(timers.popWord), 'hero and popup show the same days and the date from settings: ' + JSON.stringify(timers));
   await page.goto(base+'/wp-admin/admin.php?page=rgp-settings');
   await page.locator('[name=rgp_deadline]').fill(originalDeadline); await page.locator('#submit').click();
   // Группа «Менеджер заявок»: только раздел «Заявки».
