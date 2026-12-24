@@ -5,7 +5,7 @@ if(!defined('RGP_TESTING')||!RGP_TESTING){http_response_code(404);exit;}
 wp_set_current_user(1);$checks=array();
 function rgp_check($ok,$label){global $checks;$checks[$label]=(bool)$ok;if(!$ok){throw new Exception($label);}}
 try{
-    rgp_check((int)get_option('rgp_cms_version')===2,'structured migration complete');
+    rgp_check((int)get_option('rgp_cms_version')===3,'structured migration complete');
     foreach(array('rgp_jury'=>5,'rgp_award'=>4,'rgp_presentation'=>3,'rgp_video'=>9,'rgp_article'=>4,'rgp_faq'=>6,'rgp_season'=>9,'rgp_slide'=>3) as $type=>$n){rgp_check((int)wp_count_posts($type)->publish===$n,$type.' imported');}
     foreach(array('home','about','jury','registration','winners','awards','gallery','faq','legal','policy') as $slug){
         $p=get_page_by_path($slug);$html=rgp_render($p->post_content);
@@ -50,5 +50,48 @@ try{
     rgp_check($fv['b']==='Заявка принята — моя правка'||$fv['b']==='Заявка принята почтовым сервисом — моя правка','text fix keeps surrounding editor text');
     rgp_check((int)get_option('rgp_text_fixes')===RGP_TEXT_FIXES_VERSION,'text fixes run once');
     wp_delete_post($fixId,true);
+    // v3: one list of categories everywhere.
+    $map=rgp_category_map();rgp_check(count($map)===53&&isset($map[1],$map[53])&&!isset($map[54])&&count(rgp_categories())===15,'categories extracted: 53 styles in 15 groups');
+    foreach(array('home'=>'plain','about'=>'ids','awards'=>'ids') as $slug=>$variant){$h=rgp_render(get_page_by_path($slug)->post_content);
+        rgp_check(substr_count($h,'class="acc__n"')===53&&substr_count($h,'data-acc="g')===15,'categories rendered from the list: '.$slug);
+        rgp_check(($variant==='ids')===(strpos($h,'id="styles-group-15"')!==false),'categories accessibility variant: '.$slug);}
+    $reg=rgp_render(get_page_by_path('registration')->post_content);rgp_check(substr_count($reg,'<optgroup')===30&&strpos($reg,'[rgp_category')===false&&strpos($reg,'<option value="53">53. ')!==false,'registration select from the list');
+    $parsed=rgp_categories_from_text("# A\n1. One\nTwo\n# B\n7. Seven\nEight");rgp_check(!is_wp_error($parsed)&&$parsed[0]['items'][1]['n']===2&&$parsed[1]['items'][1]['n']===8,'categories text: unnumbered lines continue numbering');
+    rgp_check(is_wp_error(rgp_categories_from_text("# A\n1. One\n1. Two")),'categories text: duplicate number rejected');
+    $re=rgp_categories_from_text("# A\n5. One\n5. Two\n# B\n9. Three",true);rgp_check(!is_wp_error($re)&&$re[1]['items'][0]['n']===3,'categories text: renumber');
+    rgp_check(is_wp_error(rgp_categories_from_text("Style without group")),'categories text: group required');
+    $saved=rgp_categories();$more=$saved;$more[14]['items'][]=array('n'=>54,'name'=>'Тестовый стиль');update_option('rgp_categories',$more,false);
+    $h=rgp_render(get_page_by_path('awards')->post_content);rgp_check(strpos($h,'Тестовый стиль')!==false&&substr_count($h,'class="acc__n"')===54,'added style appears on pages');
+    rgp_check(strpos(rgp_render(get_page_by_path('registration')->post_content),'<option value="54">54. Тестовый стиль</option>')!==false,'added style appears in the form');
+    update_option('rgp_categories',$saved,false);
+    // v3: winners seasons with fixed fields, automatic file description.
+    $w=rgp_render(get_page_by_path('winners')->post_content);
+    rgp_check(substr_count($w,'<article class="winners-season')===9&&substr_count($w,'winners-season--featured')===2,'winners: 9 seasons, 2 featured');
+    rgp_check(substr_count($w,'<video ')===4&&strpos($w,'2025_nagrazhdenie_rgp_s_visshimi_mp4.mp4')!==false&&strpos($w,'poster="')!==false,'winners: videos and posters kept');
+    foreach(array('2017'=>'PDF · 366 КБ · 7 стр.','2021'=>'PDF · 2375 КБ · 14 стр.','2026'=>'PDF · 393 КБ · 5 стр.') as $y=>$meta){rgp_check(strpos($w,$meta)!==false&&strpos($w,'id="season-'.$y.'"')!==false,'winners: file description '.$y);}
+    rgp_check(strpos($w,'Протокол')!==false&&strpos($w,'aria-label="Скачать протокол 2017"')!==false,'winners: protocol actions');
+    rgp_check(rgp_file_meta('assets/docs/2017_protokol_pdf.pdf')==='PDF · 366 КБ · 7 стр.'&&rgp_file_meta('assets/docs/contest-2027.zip')==='ZIP · 1194 КБ','file description computed from file');
+    rgp_check(rgp_file_meta('https://example.org/x.pdf')==='','foreign file not measured');
+    $seasons=rgp_cms_posts('rgp_season');$sg=get_post_meta($seasons[0]->ID,'_rgp_groups',true);rgp_check(rgp_native_key($seasons[0]->ID)==='season'&&get_post_meta($seasons[0]->ID,'_rgp_v2_backup',true),'seasons converted with backup');
+    $new=wp_insert_post(wp_slash(array('post_type'=>'rgp_season','post_status'=>'publish','post_title'=>'2027','menu_order'=>-100,'post_content'=>wp_json_encode(array('protocol_title'=>'Протокол 2027','protocol_file'=>'assets/docs/2018_protokol_pdf.pdf','videos'=>array(array('title'=>'Видео 2027','video'=>'assets/2026_noch_pobediteley_mp4.mp4','poster'=>''))),JSON_UNESCAPED_UNICODE))));
+    update_post_meta($new,'_rgp_native','season');update_post_meta($new,'_rgp_groups',$sg);
+    $w=rgp_render(get_page_by_path('winners')->post_content);
+    rgp_check(strpos($w,'id="season-2027"')!==false&&strpos($w,'id="season-2027"')<strpos($w,'id="season-2026"')&&strpos($w,'Протокол 2027')!==false,'new season added first');
+    $part=substr($w,strpos($w,'id="season-2027"'),3000);rgp_check(strpos($part,'PDF · 1172 КБ · 8 стр.')!==false&&strpos($part,'Видео 2027')!==false,'new season: description follows chosen file');
+    wp_delete_post($new,true);
+    // v3: free block with the standard editor and plugin shortcodes.
+    add_shortcode('rgp_test_shortcode',function(){return '<span class="from-plugin">SHORTCODE-OK</span>';});
+    $hg=null;foreach(rgp_cms_groups() as $k=>$g){if($g['type']==='rgp_block'&&(string)$g['target']===(string)$home->ID){$hg=$k;break;}}
+    $free=wp_insert_post(wp_slash(array('post_type'=>'rgp_block','post_status'=>'publish','post_title'=>'free','menu_order'=>99999,'post_content'=>wp_json_encode(array('heading'=>'Свободный блок','content'=>"Абзац один\n\nАбзац два [rgp_test_shortcode]"),JSON_UNESCAPED_UNICODE))));
+    update_post_meta($free,'_rgp_native','free');update_post_meta($free,'_rgp_groups',array($hg));
+    $h=rgp_render($home->post_content);rgp_check($hg&&strpos($h,'class="section rgp-free-block"')!==false&&strpos($h,'SHORTCODE-OK')!==false&&strpos($h,'<p>Абзац один</p>')!==false,'free block: editor content and shortcodes');
+    wp_delete_post($free,true);
+    // v3: captcha and extension hooks.
+    update_option('rgp_captcha',array('provider'=>'yandex','site_key'=>'site-test','secret'=>'secret-test'),false);
+    add_action('rgp_form_fields',function($kind){echo '<span class="hooked-'.esc_attr($kind).'"></span>';});
+    $h=rgp_render($home->post_content);rgp_check(substr_count($h,'data-rgp-captcha')>=1&&strpos($h,'hooked-contact')!==false,'captcha and hooked fields in forms');
+    rgp_check(is_wp_error(rgp_captcha_verify(array())),'captcha token required');
+    rgp_check(rgp_front_config()['captcha']['provider']==='yandex','captcha front configuration');
+    delete_option('rgp_captcha');rgp_check(rgp_captcha_verify(array())===true&&strpos(rgp_render($home->post_content),'data-rgp-captcha')===false,'captcha off by default');
     echo wp_json_encode(array('success'=>true,'checks'=>$checks));
 }catch(Throwable $e){http_response_code(500);echo wp_json_encode(array('success'=>false,'failed'=>$e->getMessage(),'checks'=>$checks));}

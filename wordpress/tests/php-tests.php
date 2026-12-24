@@ -74,6 +74,7 @@ try {
     rgp_assert_test(is_int($lead) && get_post_status($lead) === 'private' && get_post_meta($lead, '_rgp_status', true) === 'new', 'leads: stored privately as new');
     $fields = get_post_meta($lead, '_rgp_fields', true);
     rgp_assert_test($fields['Компания'] === 'ООО Тест' && get_post_meta($lead, '_rgp_samples', true)[0]['category'] === 53, 'leads: structured fields and samples');
+    rgp_assert_test(get_post_meta($lead, '_rgp_samples', true)[0]['category_name'] === (rgp_category_map()[53] ?? '-') && strpos($data['body'], 'Стиль №: 53 — ' . rgp_category_map()[53]) !== false, 'leads: style number and name from the categories list');
     $folder = rgp_lead_folder($lead); $stored = get_post_meta($lead, '_rgp_files', true);
     rgp_assert_test($folder && is_file($folder . '/' . $stored[0]['file']) && preg_match('/^[a-f0-9]{32}\.bin$/', $stored[0]['file']) && file_exists(rgp_leads_dir() . '/.htaccess') && file_exists(rgp_leads_dir() . '/index.php'), 'leads: attachment in protected storage with random name');
     rgp_assert_test(strlen(get_option('rgp_leads_secret')) === 32, 'leads: unguessable storage folder');

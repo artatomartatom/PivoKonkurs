@@ -14,7 +14,7 @@ $pages=array();foreach(get_posts(array('post_type'=>'page','post_status'=>'any',
 foreach($pages as $p){$b=get_post_meta($p->ID,'_rgp_layout_backup_v1',true);if($b){wp_update_post(wp_slash(array('ID'=>$p->ID,'post_content'=>$b)));}delete_post_meta($p->ID,'_rgp_cms_done');}
 foreach(array('header','footer') as $part){$b=get_option('rgp_'.$part.'_backup_v1');if($b){update_option('rgp_'.$part,$b);}delete_option('rgp_cms_done_'.$part);}
 foreach(get_posts(array('post_type'=>array_keys(rgp_cms_types()),'post_status'=>'any','posts_per_page'=>-1)) as $p){wp_delete_post($p->ID,true);}
-foreach(array('rgp_cms_identity','rgp_cms_groups','rgp_cms_models','rgp_cms_version','rgp_contacts') as $key){delete_option($key);}
+foreach(array('rgp_cms_identity','rgp_cms_groups','rgp_cms_models','rgp_cms_version','rgp_contacts','rgp_categories') as $key){delete_option($key);}
 // 2. Simulate editor changes made in version 1.
 $edits=array(
     'faq'=>array('Кто может участвовать в конкурсе?','Кто может участвовать — изменено в v1?'),
@@ -44,5 +44,6 @@ $faq=$render('faq');$check('public FAQ shows v1 edit',strpos($faq,'измене�
 $awards=$render('awards');$check('public awards shows v1 edit',strpos($awards,'Золотой стандарт (правка v1)')!==false);
 $about=$render('about');$check('public about shows v1 edit',strpos($about,'Конкурс (правка v1)')!==false);
 $check('public footer shows v1 phone',strpos($about,'8 495 111-22-33')!==false&&strpos($about,'tel:84951112233')!==false);
+$check('categories re-extracted on upgrade',count(rgp_category_map())===53&&(int)get_option('rgp_cms_version')===3);
 $check('no unresolved placeholders after upgrade',!preg_match('/\[rgp_(collection|field|menu|gallery)|%%RGP_/',$faq.$awards.$about));
 wp_send_json(array('passed'=>!in_array(false,$checks,true),'checks'=>$checks));

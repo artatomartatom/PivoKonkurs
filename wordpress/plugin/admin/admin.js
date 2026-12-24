@@ -25,19 +25,128 @@
       finally { document.querySelectorAll('[data-rgp-import],[data-rgp-migrate]').forEach(function (b) { b.disabled = false; }); }
     };
   });
-  document.querySelectorAll('[data-rgp-media]').forEach(function (button) {
-    button.onclick = function () {
+  // Format, size and page count of the protocol / document follow the chosen file.
+  var metaTimer;
+  async function refreshFileMeta(input, item) {
+    var box = input.closest('.rgp-fields'); var target = box && box.querySelector('[data-rgp-filemeta]');
+    if (!target) return;
+    if (!input.value.trim()) { target.textContent = 'Файл пока не выбран'; return; }
+    if (item && item.filesizeInBytes) {
+      var ext = (item.subtype || item.filename.split('.').pop() || '').toUpperCase();
+      target.textContent = (ext === 'MSWORD' ? 'DOC' : ext) + ' · ' + Math.max(1, Math.ceil(item.filesizeInBytes / 1024)) + ' КБ' + (ext === 'PDF' ? ' · …' : '');
+    } else { target.textContent = 'Определяем…'; }
+    try {
+      var data = new FormData(); data.set('action', 'rgp_file_meta'); data.set('nonce', config.nonce); data.set('url', input.value.trim());
+      var response = await fetch(config.ajax, { method: 'POST', body: data, credentials: 'same-origin' });
+      var result = await response.json(); if (result.success) target.textContent = result.data.meta;
+    } catch (_) { /* the value is recalculated on the site anyway */ }
+  }
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('[data-rgp-media]');
+    if (button) {
       choose(button.dataset.rgpMedia, function (items) {
         var wrapper = button.closest('.rgp-media-field'); var input = wrapper.querySelector('[data-rgp-media-value]');
         input.value = items[0].url; input.dispatchEvent(new Event('change', { bubbles: true }));
         var image = wrapper.querySelector('img'); if (image) { image.src = items[0].url; image.hidden = false; }
+        if (input.hasAttribute('data-rgp-file')) refreshFileMeta(input, items[0]);
       });
-    };
+      return;
+    }
+    var clear = event.target.closest('[data-rgp-media-clear]');
+    if (clear) {
+      var wrapper = clear.closest('.rgp-media-field'); var input = wrapper.querySelector('input'); input.value = '';
+      var image = wrapper.querySelector('img'); if (image) { image.hidden = true; image.removeAttribute('src'); }
+      if (input.hasAttribute('data-rgp-file')) refreshFileMeta(input);
+    }
   });
-  document.querySelectorAll('[data-rgp-media-clear]').forEach(function (button) { button.onclick = function () {
-    var wrapper = button.closest('.rgp-media-field'); wrapper.querySelector('input').value = '';
-    var image = wrapper.querySelector('img'); if (image) { image.hidden = true; image.removeAttribute('src'); }
-  }; });
+  document.addEventListener('input', function (event) {
+    var input = event.target.closest && event.target.closest('[data-rgp-file]'); if (!input) return;
+    clearTimeout(metaTimer); metaTimer = setTimeout(function () { refreshFileMeta(input); }, 600);
+  });
+  // Rows with fixed columns (videos of a season).
+  document.querySelectorAll('.rgp-repeater').forEach(function (list) {
+    var rows = list.querySelector('.rgp-repeater-rows'); var template = list.querySelector('template');
+    function reindex() { Array.from(rows.children).forEach(function (row, i) {
+      row.querySelectorAll('[data-rgp-col]').forEach(function (input) { input.name = list.dataset.name + '[' + i + '][' + input.dataset.rgpCol + ']'; });
+    }); }
+    list.querySelector('[data-rgp-add-repeater]').onclick = function () {
+      rows.appendChild(template.content.firstElementChild.cloneNode(true)); reindex();
+      var first = rows.lastElementChild.querySelector('input'); if (first) first.focus();
+    };
+    rows.addEventListener('click', function (e) { if (e.target.closest('[data-rgp-remove-row]')) { e.target.closest('.rgp-repeater-row').remove(); reindex(); } });
+    jQuery(rows).sortable({ handle: '.dashicons-menu', update: reindex });
+    reindex();
+  });
+  // Categories: table editor synchronised with the plain-text list that is actually submitted.
+  var catEditor = document.querySelector('[data-rgp-cat-editor]');
+  if (catEditor) {
+    var catText = document.getElementById('rgp-categories-text'); var catBox = catEditor.querySelector('[data-rgp-cat-groups]');
+    var catGroups = [];
+    function catParse(text) {
+      var groups = [];
+      text.split(/\r?\n/).forEach(function (line) {
+        line = line.replace(/\s+/g, ' ').trim(); if (!line) return;
+        if (line[0] === '#') { groups.push({ title: line.replace(/^#+\s*/, ''), items: [] }); return; }
+        if (!groups.length) groups.push({ title: 'Новая группа', items: [] });
+        var m = line.match(/^\d{1,3}\s*[.)]\s*(.+)$/); groups[groups.length - 1].items.push(m ? m[1] : line);
+      });
+      return groups;
+    }
+    function catSerialize() {
+      var n = 0;
+      catText.value = catGroups.map(function (g) { return '# ' + (g.title.trim() || 'Без названия') + '\n' + g.items.filter(function (i) { return i.trim(); }).map(function (i) { return (++n) + '. ' + i.trim(); }).join('\n'); }).join('\n\n');
+    }
+    function el(tag, attrs, text) { var e = document.createElement(tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, attrs[k]); }); if (text) e.textContent = text; return e; }
+    function catRender(focus) {
+      catBox.replaceChildren(); var n = 0;
+      catGroups.forEach(function (g, gi) {
+        var card = el('div', { class: 'rgp-cat-group' }); var head = el('div', { class: 'rgp-cat-group__head' });
+        var title = el('input', { type: 'text', value: g.title, 'aria-label': 'Название группы ' + (gi + 1), placeholder: 'Название группы' });
+        title.oninput = function () { g.title = title.value; catSerialize(); };
+        head.appendChild(el('span', { class: 'dashicons dashicons-category', 'aria-hidden': 'true' })); head.appendChild(title);
+        [['↑', -1, 'Группу выше'], ['↓', 1, 'Группу ниже']].forEach(function (op) {
+          var b = el('button', { type: 'button', class: 'button', title: op[2], 'aria-label': op[2] }, op[0]);
+          b.onclick = function () { var j = gi + op[1]; if (j < 0 || j >= catGroups.length) return; catGroups.splice(j, 0, catGroups.splice(gi, 1)[0]); catSync(); }; head.appendChild(b);
+        });
+        var del = el('button', { type: 'button', class: 'button button-link-delete' }, 'Удалить группу');
+        del.onclick = function () { if (!g.items.length || window.confirm('Удалить группу «' + g.title + '» вместе со стилями (' + g.items.length + ')?')) { catGroups.splice(gi, 1); catSync(); } };
+        head.appendChild(del); card.appendChild(head);
+        var list = el('ol', { class: 'rgp-cat-items' });
+        g.items.forEach(function (name, ii) {
+          var row = el('li', { class: 'rgp-cat-item' }); row.dataset.g = gi; row.dataset.i = ii;
+          row.appendChild(el('span', { class: 'dashicons dashicons-menu', title: 'Перетащить' })); row.appendChild(el('b', {}, String(++n) + '.'));
+          var input = el('input', { type: 'text', value: name, 'aria-label': 'Стиль ' + n, class: 'large-text' });
+          input.oninput = function () { g.items[ii] = input.value; catSerialize(); };
+          input.onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); g.items.splice(ii + 1, 0, ''); catSync([gi, ii + 1]); } };
+          row.appendChild(input);
+          var x = el('button', { type: 'button', class: 'button-link button-link-delete', 'aria-label': 'Удалить стиль ' + n }, 'Удалить');
+          x.onclick = function () { g.items.splice(ii, 1); catSync(); }; row.appendChild(x);
+          list.appendChild(row);
+          if (focus && focus[0] === gi && focus[1] === ii) setTimeout(function () { input.focus(); });
+        });
+        card.appendChild(list);
+        var bulk = el('div', { class: 'rgp-cat-bulk' });
+        var add = el('button', { type: 'button', class: 'button' }, '+ Добавить стиль');
+        add.onclick = function () { g.items.push(''); catSync([gi, g.items.length - 1]); };
+        var many = el('textarea', { rows: '2', placeholder: 'Несколько стилей сразу — по одному на строке', 'aria-label': 'Добавить несколько стилей в группу ' + (gi + 1) });
+        var addMany = el('button', { type: 'button', class: 'button' }, 'Добавить списком');
+        addMany.onclick = function () { var lines = many.value.split(/\r?\n/).map(function (l) { return l.replace(/^\s*\d{1,3}\s*[.)]\s*/, '').trim(); }).filter(Boolean); if (!lines.length) return; g.items = g.items.concat(lines); catSync(); };
+        bulk.appendChild(add); bulk.appendChild(many); bulk.appendChild(addMany); card.appendChild(bulk);
+        catBox.appendChild(card);
+      });
+      jQuery(catBox).find('.rgp-cat-items').sortable({ handle: '.dashicons-menu', connectWith: '.rgp-cat-items', update: function (event, ui) {
+        if (this !== ui.item.parent()[0]) return;
+        var next = [];
+        jQuery(catBox).find('.rgp-cat-items').each(function (gi) { next[gi] = jQuery(this).children().map(function () { var r = this; return catGroups[Number(r.dataset.g)].items[Number(r.dataset.i)]; }).get(); });
+        next.forEach(function (items, gi) { catGroups[gi].items = items; }); catSync();
+      } });
+    }
+    function catSync(focus) { catSerialize(); catRender(focus); }
+    catGroups = catParse(catText.value); catRender();
+    catEditor.hidden = false; catEditor.parentNode.querySelector('[data-rgp-cat-text]').open = false;
+    catText.addEventListener('input', function () { catGroups = catParse(catText.value); catRender(); });
+    catEditor.querySelector('[data-rgp-cat-add-group]').onclick = function () { catGroups.push({ title: '', items: [''] }); catSync(); var inputs = catBox.querySelectorAll('.rgp-cat-group__head input'); inputs[inputs.length - 1].focus(); };
+  }
   var selector = document.querySelector('[data-rgp-model]');
   if (selector) selector.onchange = function () {
     var url = new URL(window.location.href); url.searchParams.set('rgp_model', selector.value); window.location.assign(url.href);

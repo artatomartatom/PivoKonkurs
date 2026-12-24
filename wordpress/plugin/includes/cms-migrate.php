@@ -278,6 +278,7 @@ function rgp_cms_migrate_step() {
         }
         update_option('rgp_cms_models',$models,false);
     }
+    rgp_cms_upgrade_v3();
     update_option('rgp_cms_version',RGP_CMS_VERSION,false);flush_rewrite_rules();return true;
 }
 

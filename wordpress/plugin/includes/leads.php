@@ -232,7 +232,7 @@ function rgp_lead_box($post) {
     $samples = (array) get_post_meta($post->ID, '_rgp_samples', true);
     if ($samples) {
         echo '<h3>Образцы (' . count($samples) . ')</h3><table class="widefat striped"><thead><tr><th>№</th><th>Название</th><th>Стиль №</th><th>Фильтрация</th><th>Спирт, %</th></tr></thead><tbody>';
-        foreach ($samples as $i => $s) { echo '<tr><td>' . ($i + 1) . '</td><td>' . esc_html($s['name']) . '</td><td>' . (int) $s['category'] . '</td><td>' . esc_html($s['filtration']) . '</td><td>' . esc_html($s['alcohol']) . '</td></tr>'; }
+        foreach ($samples as $i => $s) { echo '<tr><td>' . ($i + 1) . '</td><td>' . esc_html($s['name']) . '</td><td>' . (int) $s['category'] . (!empty($s['category_name']) ? ' — ' . esc_html($s['category_name']) : '') . '</td><td>' . esc_html($s['filtration']) . '</td><td>' . esc_html($s['alcohol']) . '</td></tr>'; }
         echo '</tbody></table>';
     }
     $files = (array) get_post_meta($post->ID, '_rgp_files', true);
@@ -311,7 +311,7 @@ add_action('admin_post_rgp_leads_export', function () {
     fputcsv($out, array_merge(array('Дата', 'Форма', 'Статус', 'Письмо'), $labels, array('Образцы', 'Вложения', 'Заметка')), ';');
     foreach ($ids as $id) {
         $fields = (array) get_post_meta($id, '_rgp_fields', true);
-        $samples = array_map(function ($s) { return $s['name'] . ' (стиль ' . $s['category'] . ', ' . $s['filtration'] . ', ' . $s['alcohol'] . '%)'; }, (array) get_post_meta($id, '_rgp_samples', true));
+        $samples = array_map(function ($s) { return $s['name'] . ' (стиль ' . $s['category'] . (!empty($s['category_name']) ? ' ' . $s['category_name'] : '') . ', ' . $s['filtration'] . ', ' . $s['alcohol'] . '%)'; }, (array) get_post_meta($id, '_rgp_samples', true));
         $row = array(get_the_date('d.m.Y H:i', $id), RGP_LEAD_KINDS[get_post_meta($id, '_rgp_kind', true)] ?? '', RGP_LEAD_STATUSES[get_post_meta($id, '_rgp_status', true)] ?? '', get_post_meta($id, '_rgp_mail', true) === 'sent' ? 'отправлено' : 'не отправлено');
         foreach ($labels as $l) { $row[] = $fields[$l] ?? ''; }
         $row[] = implode('; ', $samples); $row[] = implode('; ', wp_list_pluck((array) get_post_meta($id, '_rgp_files', true), 'name')); $row[] = get_post_meta($id, '_rgp_note', true);

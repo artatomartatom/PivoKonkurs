@@ -3,6 +3,32 @@
   'use strict';
   var config = window.RGPFormConfig;
   var busy = new WeakSet();
+  /* Optional captcha (Yandex SmartCaptcha, reCAPTCHA v2, Turnstile): widgets are rendered into [data-rgp-captcha]. */
+  var captcha = config.captcha;
+  var widgets = new Map();
+  function captchaApi() {
+    if (!captcha) return null;
+    return captcha.provider === 'yandex' ? window.smartCaptcha : captcha.provider === 'google' ? window.grecaptcha : window.turnstile;
+  }
+  window.rgpCaptchaReady = function () {
+    var api = captchaApi();
+    if (!api) return;
+    document.querySelectorAll('[data-rgp-captcha]').forEach(function (box) {
+      if (widgets.has(box)) return;
+      var options = captcha.provider === 'yandex' ? { sitekey: captcha.key, hl: 'ru' } : { sitekey: captcha.key, language: 'ru', hl: 'ru' };
+      widgets.set(box, api.render(box, options));
+    });
+  };
+  function captchaReset(form) {
+    var api = captchaApi();
+    var box = form.querySelector('[data-rgp-captcha]');
+    if (api && box && widgets.has(box)) { try { api.reset(widgets.get(box)); } catch (_) {} }
+  }
+  if (captcha && document.querySelector('[data-rgp-captcha]')) {
+    var script = document.createElement('script');
+    script.src = captcha.script; script.async = true; script.defer = true;
+    document.head.appendChild(script);
+  }
   window.RGPForms = {
     endpoint: config.endpoint,
     submit: async function (form) {
@@ -17,6 +43,7 @@
         var token = await tokenResponse.json();
         if (!tokenResponse.ok || !token.success) throw new Error('Не удалось проверить форму. Обновите страницу.');
         var data = new FormData(form);
+        if (captcha && form.querySelector('[data-rgp-captcha]') && !data.get(captcha.field)) throw new Error('Подтвердите, что вы не робот.');
         data.set('action', 'rgp_submit');
         data.set('kind', form.id === 'entryForm' ? 'registration' : 'contact');
         data.set('rgp_nonce', token.data.nonce);
@@ -31,6 +58,7 @@
         throw error;
       } finally {
         busy.delete(form);
+        captchaReset(form);
         if (button) button.disabled = false;
       }
     }

@@ -1,7 +1,7 @@
 <?php
 /** Structured content model. Layout templates are private implementation details, never editor input. */
 if (!defined('ABSPATH')) { exit; }
-define('RGP_CMS_VERSION', 2);
+define('RGP_CMS_VERSION', 3);
 function rgp_cms_types() {
     return array('rgp_slide'=>'Слайды', 'rgp_jury'=>'Жюри', 'rgp_award'=>'Награды', 'rgp_document'=>'Документы', 'rgp_presentation'=>'Презентации', 'rgp_video'=>'Видео', 'rgp_card'=>'Карточки главной', 'rgp_article'=>'Публикации СМИ', 'rgp_faq'=>'Вопросы и ответы', 'rgp_season'=>'Сезоны победителей', 'rgp_block'=>'Блоки страниц');
 }
@@ -13,7 +13,8 @@ function rgp_cms_visible_types() {
 }
 add_action('init', function () {
     foreach (rgp_cms_types() as $type=>$label) {
-        register_post_type($type, array('labels'=>array('name'=>$label,'singular_name'=>$label,'add_new'=>'Добавить','add_new_item'=>'Добавить: '.$label,'edit_item'=>'Редактировать','all_items'=>$label,'not_found'=>'Элементы не найдены','search_items'=>'Поиск'), 'public'=>false,'show_ui'=>true,'show_in_menu'=>false,'show_in_rest'=>false,'supports'=>array('title','revisions'),'capability_type'=>'page','map_meta_cap'=>true,'delete_with_user'=>false));
+        $add=$type==='rgp_season'?'Добавить сезон':($type==='rgp_block'?'Добавить блок':'Добавить');
+        register_post_type($type, array('labels'=>array('name'=>$label,'singular_name'=>$label,'add_new'=>$add,'add_new_item'=>$add,'edit_item'=>'Редактировать','all_items'=>$label,'not_found'=>'Элементы не найдены','search_items'=>'Поиск'), 'public'=>false,'show_ui'=>true,'show_in_menu'=>false,'show_in_rest'=>false,'supports'=>array('title','revisions'),'capability_type'=>'page','map_meta_cap'=>true,'delete_with_user'=>false));
     }
 });
 function rgp_cms_page_label($post) {
@@ -52,8 +53,12 @@ function rgp_cms_clean($value, $type) {
         }
         return $rows;
     }
+    if ($type==='checkbox') { return empty($value)?'':'1'; }
+    if ($type==='filemeta') { return is_scalar($value)?sanitize_text_field((string)$value):''; }
     if (!is_scalar($value)) { return ''; }
     $value=(string)$value;
+    // Free blocks behave like ordinary WordPress content: administrators may paste any code, others get safe HTML.
+    if ($type==='content') { return current_user_can('unfiltered_html')?$value:wp_kses_post($value); }
     if ($type==='rich') { return wp_kses_post($value); }
     if ($type==='inline') { $value=preg_replace('~</p>\s*<p[^>]*>~i','<br><br>',$value); $value=preg_replace('~</?p\b[^>]*>~i','',$value); return wp_kses($value,array('a'=>array('href'=>true,'target'=>true,'rel'=>true),'br'=>array(),'b'=>array(),'strong'=>array(),'em'=>array(),'i'=>array(),'s'=>array(),'sup'=>array(),'sub'=>array(),'small'=>array())); }
     if (in_array($type,array('url','image','file','video','background'),true)) {
@@ -63,6 +68,15 @@ function rgp_cms_clean($value, $type) {
         return esc_url_raw($value,$type==='url'?array('http','https','mailto','tel'):array('http','https'));
     }
     return sanitize_textarea_field($value);
+}
+function rgp_cms_clean_repeater($rows,$columns) {
+    $out=array();
+    foreach(is_array($rows)?array_slice($rows,0,50,true):array() as $i=>$row){
+        if(!is_array($row)||$i==='__i__'){continue;}$clean=array();$filled=false;
+        foreach($columns as $col=>$c){$clean[$col]=rgp_cms_clean($row[$col]??'',$c['type']);if($clean[$col]!==''){$filled=true;}}
+        if($filled){$out[]=$clean;}
+    }
+    return $out;
 }
 function rgp_cms_format($value, $type) {
     if ($type==='timeline') {
@@ -79,12 +93,17 @@ function rgp_cms_view($id,$view='default') {
     $stack[$id]=true; try {
     $post=get_post($id);
     if (!$post || ($post->post_status!=='publish' && rgp_cms_preview_id()!==(int)$id)) { return ''; }
+    if (rgp_native_key($id)) { return rgp_cms_expand(rgp_native_render($post,rgp_cms_values($id))); }
     $views=get_post_meta($id,'_rgp_views',true)?:array();
     $template=$views[$view]??($views['default']??reset($views));
     if (!is_string($template)) { return ''; }
     $schema=get_post_meta($id,'_rgp_schema',true)?:array(); $values=rgp_cms_values($id);
     $replace=array('%%RGP_title%%'=>esc_html($post->post_title));
-    foreach ($schema as $key=>$field) { $replace['%%RGP_'.$key.'%%']=rgp_cms_format($values[$key]??($field['default']??''),$field['type']); }
+    foreach ($schema as $key=>$field) {
+        // Format, size and pages always describe the file that is selected now.
+        if (rgp_cms_is_filemeta($field)) { $replace['%%RGP_'.$key.'%%']=esc_html(rgp_cms_filemeta_value($schema,$values,$key)); continue; }
+        $replace['%%RGP_'.$key.'%%']=rgp_cms_format($values[$key]??($field['default']??''),$field['type']);
+    }
     $html=strtr($template,$replace);
     if($post->post_type==='rgp_document'){
         $html=preg_replace_callback('~(<span class="doc__name">)([^<]*)(</span>)~u',function($m){return $m[1].preg_replace('/(№.+)$/u','<span class="doc__number">$1</span>',$m[2]).$m[3];},$html);
@@ -121,7 +140,7 @@ function rgp_cms_expand($html,$depth=0) {
     },$html);
     $html=preg_replace_callback('/\[rgp_menu location="([a-z_]+)"\]/',function($m){return rgp_cms_menu($m[1]);},$html);
     $html=preg_replace_callback('/\[rgp_record id="(\d+)"\]/',function($m){ return rgp_cms_view((int)$m[1]); },$html);
-    return $html;
+    return rgp_categories_expand($html);
 }
 function rgp_cms_links($html) {
     // Relative page links work from any WordPress installation directory. External URLs are untouched.

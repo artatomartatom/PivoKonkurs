@@ -1,16 +1,27 @@
 <?php
 if (!defined('ABSPATH')) { exit; }
 function rgp_front_config() {
-    return array('deadline' => get_option('rgp_deadline', '2026-12-31T23:59') . ':00+03:00', 'mapKey' => get_option('rgp_map_key', ''), 'endpoint' => admin_url('admin-post.php'), 'tokenUrl' => admin_url('admin-ajax.php?action=rgp_form_token'), 'nonce' => wp_create_nonce('rgp_submit'));
+    return array('deadline' => get_option('rgp_deadline', '2026-12-31T23:59') . ':00+03:00', 'mapKey' => get_option('rgp_map_key', ''), 'endpoint' => admin_url('admin-post.php'), 'tokenUrl' => admin_url('admin-ajax.php?action=rgp_form_token'), 'captcha' => rgp_captcha_front(), 'nonce' => wp_create_nonce('rgp_submit'));
 }
 add_action('wp_ajax_nopriv_rgp_form_token', 'rgp_form_token');
 add_action('wp_ajax_rgp_form_token', 'rgp_form_token');
 function rgp_form_token() { nocache_headers(); wp_send_json_success(array('nonce' => wp_create_nonce('rgp_submit'))); }
 function rgp_prepare_forms($html) {
-    return preg_replace_callback('~<form\b([^>]*\bid="(regForm|entryForm)"[^>]*)>~', function ($m) {
+    $html = preg_replace_callback('~<form\b([^>]*\bid="(regForm|entryForm)"[^>]*)>~', function ($m) {
         $attrs = preg_replace('/\s+(?:method|action|enctype)="[^"]*"/', '', $m[1]);
         $kind = $m[2] === 'entryForm' ? 'registration' : 'contact';
         return '<form' . $attrs . ' method="post" enctype="multipart/form-data" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="rgp_submit"><input type="hidden" name="kind" value="' . $kind . '"><input type="hidden" name="rgp_nonce" value="' . esc_attr(wp_create_nonce('rgp_submit')) . '"><label class="rgp-hp" aria-hidden="true">Не заполнять<input name="website" tabindex="-1" autocomplete="off"></label><div class="rgp-mail-status" role="status" hidden></div>';
+    }, $html);
+    // Captcha and fields added by other plugins (action «rgp_form_fields») go right before the submit button.
+    return preg_replace_callback('~(<form\b[^>]*\bid="(regForm|entryForm)"[^>]*>)(.*?)(</form>)~s', function ($m) {
+        $kind = $m[2] === 'entryForm' ? 'registration' : 'contact';
+        ob_start(); do_action('rgp_form_fields', $kind); $extra = rgp_captcha_markup() . ob_get_clean();
+        if ($extra === '') { return $m[0]; }
+        $body = $m[3]; $pos = false;
+        if (preg_match_all('~<button\b[^>]*type="submit"~', $body, $b, PREG_OFFSET_CAPTURE)) { $last = end($b[0]); $pos = $last[1]; }
+        $wrap = '<div class="rgp-form-extra">' . $extra . '</div>';
+        $body = $pos === false ? $body . $wrap : substr($body, 0, $pos) . $wrap . substr($body, $pos);
+        return $m[1] . $body . $m[4];
     }, $html);
 }
 function rgp_form_error($message, $status = 422) { return new WP_Error('rgp_form', $message, array('status' => $status)); }
@@ -45,11 +56,12 @@ function rgp_validate($raw) {
             $n = 0;
             foreach ($samples as $sample) {
                 if (!is_array($sample)) { return rgp_form_error('Неверный формат образца.'); }
-                $name = rgp_scalar($sample, 'name', 200); $category = rgp_scalar($sample, 'category', 2);
+                $name = rgp_scalar($sample, 'name', 200); $category = rgp_scalar($sample, 'category', 3); $styles = rgp_category_map();
                 $filtration = rgp_scalar($sample, 'filtration', 20); $alcohol = rgp_scalar($sample, 'alcohol', 6);
-                if (!$name || !ctype_digit($category) || (int) $category < 1 || (int) $category > 53 || !in_array($filtration, array('filtered','unfiltered'), true) || !preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $alcohol) || (float) $alcohol > 100) { return rgp_form_error('Проверьте название, стиль, фильтрацию и алкоголь каждого образца.'); }
-                $sample_list[] = array('name' => $name, 'category' => (int) $category, 'filtration' => $filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное', 'alcohol' => $alcohol);
-                $body .= "\nОбразец " . (++$n) . ': ' . $name . "\nСтиль №: " . $category . "\nФильтрация: " . ($filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное') . "\nСпирт, %: " . $alcohol . "\n";
+                if (!$name || !ctype_digit($category) || (int) $category < 1 || ($styles ? !isset($styles[(int) $category]) : (int) $category > 999) || !in_array($filtration, array('filtered','unfiltered'), true) || !preg_match('/^\d{1,3}(?:\.\d{1,2})?$/', $alcohol) || (float) $alcohol > 100) { return rgp_form_error('Проверьте название, стиль, фильтрацию и алкоголь каждого образца.'); }
+                $style = $styles[(int) $category] ?? '';
+                $sample_list[] = array('name' => $name, 'category' => (int) $category, 'category_name' => $style, 'filtration' => $filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное', 'alcohol' => $alcohol);
+                $body .= "\nОбразец " . (++$n) . ': ' . $name . "\nСтиль №: " . $category . ($style !== '' ? ' — ' . $style : '') . "\nФильтрация: " . ($filtration === 'filtered' ? 'Фильтрованное' : 'Нефильтрованное') . "\nСпирт, %: " . $alcohol . "\n";
             }
         }
         $body .= "\nСогласие с обработкой данных: подтверждено." . ($kind === 'registration' ? "\nСогласие с правилами: подтверждено." : '') . "\nДата (UTC): " . gmdate('c');
@@ -160,6 +172,11 @@ function rgp_submit() {
     $attempts = (int) get_transient($key);
     if ($attempts >= 5) { wp_send_json_error(array('message' => 'Слишком много попыток. Повторите через 10 минут.'), 429); }
     set_transient($key, $attempts + 1, 10 * MINUTE_IN_SECONDS);
+    $captcha = rgp_captcha_verify($raw);
+    if (is_wp_error($captcha)) { wp_send_json_error(array('message' => $captcha->get_error_message()), 422); }
+    // Extension point for other plugins: return WP_Error to reject the submission.
+    $extra = apply_filters('rgp_validate_submission', true, $raw, sanitize_key($raw['kind'] ?? ''));
+    if (is_wp_error($extra)) { wp_send_json_error(array('message' => $extra->get_error_message()), 422); }
     $result = rgp_validate($raw);
     $message = 'Заявка передана почтовому сервису. Оргкомитет свяжется с вами после проверки.';
     if (!is_wp_error($result)) {

@@ -5,6 +5,7 @@ add_action('admin_menu', function () {
     add_submenu_page('rgp-site','Панель сайта','Панель сайта','edit_pages','rgp-site','rgp_admin_home');
     add_submenu_page('rgp-site','Контент страниц','Контент страниц','edit_pages','rgp-content','rgp_cms_pages_admin');
     foreach(rgp_cms_visible_types() as $type=>$label){if($type!=='rgp_block'){add_submenu_page('rgp-site',$label,$label,'edit_pages','edit.php?post_type='.$type);}}
+    add_submenu_page('rgp-site','Категории (стили)','Категории (стили)','edit_pages','rgp-categories','rgp_categories_admin');
     add_submenu_page('rgp-site','Фотогалерея','Фотогалерея','edit_pages','rgp-gallery','rgp_admin_gallery');
     add_submenu_page('rgp-site','Контакты и соцсети','Контакты и соцсети','manage_options','rgp-contacts','rgp_contacts_admin');
     add_submenu_page('rgp-site','Меню сайта','Меню сайта','edit_theme_options','nav-menus.php');
@@ -15,8 +16,8 @@ add_action('admin_notices',function(){
 });
 function rgp_admin_assets() {
     wp_enqueue_media();wp_enqueue_editor();
-    wp_enqueue_style('rgp-admin',plugins_url('admin/admin.css',RGP_SITE_FILE),array(),'2.1.0');
-    wp_enqueue_script('rgp-admin',plugins_url('admin/admin.js',RGP_SITE_FILE),array('jquery','jquery-ui-sortable','editor'),'2.1.0',true);
+    wp_enqueue_style('rgp-admin',plugins_url('admin/admin.css',RGP_SITE_FILE),array(),'3.0.0');
+    wp_enqueue_script('rgp-admin',plugins_url('admin/admin.js',RGP_SITE_FILE),array('jquery','jquery-ui-sortable','editor'),'3.0.0',true);
     wp_add_inline_script('rgp-admin','window.RGPAdmin='.wp_json_encode(array('ajax'=>admin_url('admin-ajax.php'),'nonce'=>wp_create_nonce('rgp_admin'))).';','before');
 }
 add_action('admin_enqueue_scripts',function($hook){
@@ -50,6 +51,7 @@ function rgp_admin_settings() {
             if(preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/',$date)&&strtotime($date.':00+03:00')!==false){update_option('rgp_deadline',$date);}
             update_option('rgp_map_key',sanitize_text_field(is_string($_POST['rgp_map_key']??null)?wp_unslash($_POST['rgp_map_key']):''));
             rgp_mail_settings_save($_POST);
+            rgp_captcha_settings_save($_POST);
             update_option('rgp_leads_store',empty($_POST['rgp_leads_store'])?0:1);
             update_option('rgp_leads_days',min(3650,absint($_POST['rgp_leads_days']??365)));
             $editor=get_role('editor');if($editor){if(empty($_POST['rgp_leads_editors'])){$editor->remove_cap('rgp_manage_leads');}else{$editor->add_cap('rgp_manage_leads');}}
@@ -67,6 +69,7 @@ function rgp_admin_settings() {
     $managers=count(get_users(array('role'=>RGP_LEADS_ROLE,'fields'=>'ID')));
     echo '<tr><th>Доступ к заявкам</th><td><p>Администраторы — всегда.</p><p><strong>Группа «Менеджер заявок»</strong> — только раздел «Заявки»: просмотр, статус, заметки, вложения, повторная отправка письма, CSV. Страницы, контент, настройки и пользователи им недоступны. Сейчас в группе: '.$managers.'. <a href="'.esc_url(admin_url('user-new.php')).'">Добавить сотрудника</a> (роль «Менеджер заявок») · <a href="'.esc_url(admin_url('users.php?role='.RGP_LEADS_ROLE)).'">список</a>.</p>'.($editor?'<p><label><input type="checkbox" name="rgp_leads_editors" value="1" '.checked($editor->has_cap('rgp_manage_leads'),true,false).'> также роль «Редактор» (редакторы контента сайта)</label></p>':'').'</td></tr></table>';
     rgp_mail_settings_fields();
+    rgp_captcha_settings_fields();
     echo '<h2>Сайт</h2><table class="form-table"><tr><th><label for="rgp-deadline">Окончание приёма заявок</label></th><td><input type="datetime-local" id="rgp-deadline" name="rgp_deadline" required value="'.esc_attr(get_option('rgp_deadline','2026-12-31T23:59')).'"><p class="description">Московское время. Меняет оба таймера; даты в текстах страниц/FAQ меняются отдельно.</p></td></tr><tr><th><label for="rgp-map-key">Ключ API Яндекс.Карт</label></th><td><input type="text" id="rgp-map-key" name="rgp_map_key" class="regular-text" value="'.esc_attr(get_option('rgp_map_key','')).'"><p class="description">Необязательный публичный ключ, ограничьте его вашим доменом в кабинете Яндекса.</p></td></tr></table>';
     submit_button('Сохранить настройки');
     echo '</form>';rgp_mail_test_form();echo '</div>';

@@ -4,14 +4,35 @@ function rgp_cms_models($type) { return get_option('rgp_cms_models',array())[$ty
 function rgp_cms_model($type,$key='') {
     $models=rgp_cms_models($type);return $models[$key]??(reset($models)?:array());
 }
+/** Model for a new record: fixed-field (native) model or a layout copied from an imported element. Returns [model, native key]. */
+function rgp_cms_new_model($type,$key) {
+    $natives=rgp_native_models()[$type]??array();
+    if(strpos($key,'native-')===0&&isset($natives[substr($key,7)])){return array($natives[substr($key,7)],substr($key,7));}
+    if($type==='rgp_season'){return array($natives['season'],'season');}
+    return array(rgp_cms_model($type,$key),'');
+}
 function rgp_cms_edit_data($post) {
+    $native=rgp_native_key($post->ID);
+    if($native&&($m=rgp_native_model($post->post_type,$native))){return array('schema'=>$m['schema'],'values'=>rgp_cms_values($post->ID),'groups'=>get_post_meta($post->ID,'_rgp_groups',true)?:array(),'views'=>array(),'native'=>$native);}
     $schema=get_post_meta($post->ID,'_rgp_schema',true);
     if($schema){return array('schema'=>$schema,'values'=>rgp_cms_values($post->ID),'groups'=>get_post_meta($post->ID,'_rgp_groups',true)?:array(),'views'=>get_post_meta($post->ID,'_rgp_views',true)?:array());}
-    $key=is_string($_GET['rgp_model']??null)?sanitize_key($_GET['rgp_model']):'';$model=rgp_cms_model($post->post_type,$key);
-    $model['values']=array();$model['new']=true;
+    $key=is_string($_GET['rgp_model']??null)?sanitize_key($_GET['rgp_model']):'';list($model,$native)=rgp_cms_new_model($post->post_type,$key);
+    $model['values']=array();$model['new']=true;$model['native']=$native;
     $group=is_string($_GET['rgp_group']??null)?sanitize_key($_GET['rgp_group']):'';
     if($group!==''&&isset(rgp_cms_groups()[$group])&&rgp_cms_groups()[$group]['type']===$post->post_type){$model['groups']=array($group);}
+    elseif($native||empty($model['groups'])){
+        // A section that exists in one place only is preselected, so a new element never ends up invisible by accident.
+        $own=array_keys(array_filter(rgp_cms_groups(),function($g)use($post){return $g['type']===$post->post_type&&$g['type']!=='rgp_block';}));
+        if(count($own)===1){$model['groups']=$own;}
+    }
     return $model;
+}
+/** Captions of buttons, icons and screen-reader labels: kept, but out of the way of everyday editing. */
+function rgp_cms_is_technical($field) {
+    $t=$field['type']??'';$d=(string)($field['default']??'');
+    if($t==='attribute'){return strpos((string)($field['label']??''),'Описание изображения')!==0;}
+    if(in_array($t,array('image','background'),true)&&strpos($d,'/icons/')!==false){return true;}
+    return $t==='text'&&preg_match('/^(Открыть|Скачать|К началу|Перейти|Назад|Сезон|Фото|Далее|Закрыть|↑|↓|↗)/u',trim($d));
 }
 function rgp_cms_default_input($field) {
     $value=$field['default']??'';
@@ -35,36 +56,78 @@ add_filter('use_block_editor_for_post',function($use,$post){return isset(rgp_cms
 function rgp_cms_fields_box($post) {
     $data=rgp_cms_edit_data($post);wp_nonce_field('rgp_cms_content','rgp_content_nonce');
     if(!empty($data['new'])){
-        $selected=is_string($_GET['rgp_model']??null)?sanitize_key($_GET['rgp_model']):'';$models=rgp_cms_models($post->post_type);
-        echo '<p><label>Макет нового элемента <select data-rgp-model><option value="">По умолчанию</option>';
-        foreach($models as $key=>$model){echo '<option value="'.esc_attr($key).'" '.selected($selected,$key,false).'>'.esc_html($model['label']).'</option>';}
-        echo '</select></label> <small>Выберите макет до ввода текста. Смена макета перезагрузит форму.</small></p><input type="hidden" name="rgp_model" value="'.esc_attr($selected).'">';
+        $selected=is_string($_GET['rgp_model']??null)?sanitize_key($_GET['rgp_model']):'';$models=rgp_cms_models($post->post_type);$natives=rgp_native_models()[$post->post_type]??array();
+        if($post->post_type!=='rgp_season'){
+            echo '<p><label>Макет нового элемента <select data-rgp-model><option value="">По умолчанию</option>';
+            foreach($natives as $key=>$model){echo '<option value="native-'.esc_attr($key).'" '.selected($selected,'native-'.$key,false).'>'.esc_html($model['label']).'</option>';}
+            foreach($models as $key=>$model){echo '<option value="'.esc_attr($key).'" '.selected($selected,(string)$key,false).'>Как «'.esc_html($model['label']).'»</option>';}
+            echo '</select></label> <small>Выберите макет до ввода текста. Смена макета перезагрузит форму.</small></p>';
+        }
+        echo '<input type="hidden" name="rgp_model" value="'.esc_attr($selected).'">';
     }
     if(empty($data['schema'])){echo '<p>В этом блоке нет отдельных текстовых полей. Содержимое находится в связанных разделах ниже. Если это новый элемент — сначала выполните структурированный импорт.</p>';}
-    echo '<p class="description">Название наверху — видимый заголовок элемента. Содержимое меняется здесь, без HTML. Файл можно выбрать из медиатеки или указать ссылкой. Черновик скрывает элемент на всех его размещениях.</p><div class="rgp-fields">';
-    $index=0;
+    $views=implode('',$data['views']??array());
+    if(strpos($views,'[rgp_categor')!==false){echo '<div class="notice notice-info inline"><p>Список категорий (стилей) этого блока редактируется целиком на странице <a href="'.esc_url(admin_url('admin.php?page=rgp-categories')).'">РОСГЛАВПИВО → Категории (стили)</a>.</p></div>';}
+    if(!empty($data['native'])&&$post->post_type==='rgp_season'){echo '<p class="description">Название наверху — год сезона (например, 2027). Новый сезон автоматически встаёт первым; порядок можно изменить на странице «Контент страниц → Победители». Формат, размер и число страниц протокола определяются по выбранному файлу.</p>';}
+    elseif(!empty($data['native'])){echo '<p class="description">Обычный редактор WordPress: текст, заголовки, списки, изображения из медиатеки, таблицы, вставка шорткодов любых плагинов (формы, капча, галереи). Вкладка «Текст» — для HTML-кода.</p>';}
+    else{echo '<p class="description">Название наверху — видимый заголовок элемента. Файл выбирается из медиатеки или ссылкой; формат и размер файла подставляются автоматически. Черновик скрывает элемент на всех его размещениях.</p>';}
+    echo '<div class="rgp-fields">';
+    $index=0;$tech='';
     foreach($data['schema']??array() as $key=>$field){
         $value=$data['values'][$key]??(!empty($data['new'])?rgp_cms_default_input($field):($field['default']??''));
         $id='rgp_field_'.(++$index);$name='rgp_values['.$key.']';$type=$field['type'];
-        echo '<div class="rgp-field" data-field-type="'.esc_attr($type).'"><label class="rgp-field-label" for="'.$id.'">'.esc_html($field['label']).'</label>';
-        if($type==='timeline'){
+        ob_start();
+        echo '<div class="rgp-field" data-field-type="'.esc_attr($type).'"><label class="rgp-field-label" for="'.$id.'">'.esc_html(preg_replace('/^(Текст|Заголовок) — /u','$1: ',$field['label'])).'</label>';
+        if(rgp_cms_is_filemeta($field)){
+            $current=empty($data['new'])?rgp_cms_filemeta_value($data['schema'],$data['values'],$key):'Файл пока не выбран';
+            echo '<p class="rgp-filemeta" id="'.$id.'"><strong data-rgp-filemeta>'.esc_html($current).'</strong><br><small>Определяется автоматически по выбранному файлу — вручную менять не нужно.</small></p>';
+        }elseif($type==='checkbox'){
+            echo '<label><input type="checkbox" id="'.$id.'" name="'.esc_attr($name).'" value="1" '.checked(!empty($value),true,false).'> '.esc_html($field['help']??'Да').'</label>';
+        }elseif($type==='repeater'){
+            echo rgp_cms_repeater($name,$field,(array)$value);
+        }elseif($type==='content'){
+            wp_editor((string)$value,str_replace('-','_',$id),array('textarea_name'=>$name,'textarea_rows'=>16,'media_buttons'=>true,'quicktags'=>true));
+        }elseif($type==='timeline'){
             echo '<div class="rgp-timeline" data-name="'.esc_attr($name).'"><div class="rgp-timeline-rows">';
             foreach((array)$value as $i=>$row){echo rgp_cms_timeline_row($name,$i,$row);}
             echo '</div><button type="button" class="button" data-rgp-add-row>Добавить строку</button></div>';
         }elseif(in_array($type,array('rich','inline'),true)){
             wp_editor((string)$value,str_replace('-','_',$id),array('textarea_name'=>$name,'textarea_rows'=>5,'media_buttons'=>false,'quicktags'=>false,'teeny'=>false,'tinymce'=>array('toolbar1'=>'formatselect,bold,italic,bullist,numlist,link,unlink,undo,redo','toolbar2'=>'','wpautop'=>false)));
         }elseif(in_array($type,array('image','file','video','background'),true)){
-            echo '<div class="rgp-media-field"><input type="text" class="large-text" id="'.$id.'" name="'.esc_attr($name).'" value="'.esc_attr($value).'" data-rgp-media-value><p><button type="button" class="button" data-rgp-media="'.esc_attr(in_array($type,array('image','background'),true)?'image':($type==='video'?'video':'')).'">Выбрать из медиатеки</button> <button type="button" class="button" data-rgp-media-clear>Убрать</button></p>';
-            if(in_array($type,array('image','background'),true)){echo '<img class="rgp-media-preview" src="'.esc_url($value!==''?rgp_assets_url($value):'').'" alt="" '.($value===''?'hidden':'').'>';}
-            echo '</div>';
+            echo rgp_cms_media_input($id,$name,$type,(string)$value);
         }elseif($type==='text'&&($post->post_type==='rgp_faq'||mb_strlen((string)$value)>100||mb_strlen((string)($field['default']??''))>100||strpos((string)$value,"\n")!==false)){
             echo '<textarea class="large-text" rows="4" id="'.$id.'" name="'.esc_attr($name).'">'.esc_textarea($value).'</textarea>';
         }else{echo '<input class="large-text" id="'.$id.'" name="'.esc_attr($name).'" value="'.esc_attr($value).'">';}
         echo '</div>';
+        $html=ob_get_clean();
+        if(empty($data['native'])&&rgp_cms_is_technical($field)){$tech.=$html;}else{echo $html;}
     }
     echo '</div>';
+    if($tech!==''){echo '<details class="rgp-tech"><summary>Служебные подписи, иконки и подсказки для экранного диктора — менять обычно не нужно</summary><div class="rgp-fields">'.$tech.'</div></details>';}
     $related=array();foreach($data['views']??array() as $view){preg_match_all('/\[rgp_collection group="([^"]+)"\]/',$view,$m);$related=array_merge($related,$m[1]);}
     if($related){echo '<h3>Связанные разделы</h3><ul>';foreach(array_unique($related) as $g){$info=rgp_cms_groups()[$g]??null;if($info){echo '<li><a href="'.esc_url(admin_url('edit.php?post_type='.$info['type'].'&rgp_group='.$g)).'">'.esc_html($info['label']).'</a></li>';}}echo '</ul>';}
+}
+function rgp_cms_media_input($id,$name,$type,$value,$attrs='') {
+    $html='<div class="rgp-media-field"><input type="text" class="large-text" id="'.esc_attr($id).'" name="'.esc_attr($name).'" value="'.esc_attr($value).'" data-rgp-media-value'.($type==='file'?' data-rgp-file':'').$attrs.'><p><button type="button" class="button" data-rgp-media="'.esc_attr(in_array($type,array('image','background'),true)?'image':($type==='video'?'video':'')).'">Выбрать из медиатеки</button> <button type="button" class="button" data-rgp-media-clear>Убрать</button></p>';
+    if(in_array($type,array('image','background'),true)){$html.='<img class="rgp-media-preview" src="'.esc_url($value!==''?rgp_assets_url($value):'').'" alt="" '.($value===''?'hidden':'').'>';}
+    return $html.'</div>';
+}
+/** Rows with fixed columns (e.g. videos of a season): add, remove, drag to reorder. */
+function rgp_cms_repeater($name,$field,$rows) {
+    $row=function($i,$r)use($name,$field){
+        $h='<div class="rgp-repeater-row"><span class="dashicons dashicons-menu" title="Перетащить"></span><div class="rgp-repeater-cols">';
+        foreach($field['columns'] as $col=>$c){
+            $n=$name.'['.$i.']['.$col.']';$v=(string)($r[$col]??'');
+            $h.='<label class="rgp-repeater-col"><span>'.esc_html($c['label']).'</span>';
+            $h.=in_array($c['type'],array('image','video','file'),true)?rgp_cms_media_input('',$n,$c['type'],$v,' data-rgp-col="'.esc_attr($col).'"'):'<input class="large-text" name="'.esc_attr($n).'" value="'.esc_attr($v).'" data-rgp-col="'.esc_attr($col).'">';
+            $h.='</label>';
+        }
+        return $h.'</div><button type="button" class="button-link button-link-delete" data-rgp-remove-row>Удалить</button></div>';
+    };
+    $html='<div class="rgp-repeater" data-name="'.esc_attr($name).'"><div class="rgp-repeater-rows">';
+    foreach(array_values($rows) as $i=>$r){if(is_array($r)){$html.=$row($i,$r);}}
+    $html.='</div><template>'.$row('__i__',array()).'</template><button type="button" class="button" data-rgp-add-repeater>'.esc_html($field['add']??'Добавить строку').'</button></div>';
+    return $html;
 }
 function rgp_cms_timeline_row($name,$i,$row=array()) {
     return '<div class="rgp-timeline-row"><span class="dashicons dashicons-menu" title="Перетащить"></span><input placeholder="Дата / период" name="'.esc_attr($name.'['.$i.'][date]').'" value="'.esc_attr($row['date']??'').'"><textarea rows="3" placeholder="Описание" name="'.esc_attr($name.'['.$i.'][text]').'">'.esc_textarea($row['text']??'').'</textarea><button type="button" class="button" data-rgp-remove-row>Удалить</button></div>';
@@ -85,10 +148,14 @@ add_filter('wp_insert_post_data',function($data,$postarr){
     $type=$data['post_type'];if(!isset(rgp_cms_types()[$type])||!isset($_POST['rgp_content_nonce'])){return $data;}
     $id=absint($postarr['ID']??0);
     if(!is_string($_POST['rgp_content_nonce'])||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['rgp_content_nonce'])),'rgp_cms_content')||!current_user_can($id?'edit_post':'edit_pages',$id)){return $data;}
-    $schema=$id?get_post_meta($id,'_rgp_schema',true):array();
-    if(!$schema){$key=is_string($_POST['rgp_model']??null)?sanitize_key($_POST['rgp_model']):'';$schema=rgp_cms_model($type,$key)['schema']??array();}
-    $input=isset($_POST['rgp_values'])&&is_array($_POST['rgp_values'])?wp_unslash($_POST['rgp_values']):array();$values=array();
-    foreach($schema as $key=>$field){$values[$key]=rgp_cms_clean($input[$key]??'',$field['type']);}
+    $schema=$id?rgp_cms_schema($id):array();
+    if(!$schema){$key=is_string($_POST['rgp_model']??null)?sanitize_key($_POST['rgp_model']):'';$schema=rgp_cms_new_model($type,$key)[0]['schema']??array();}
+    $input=isset($_POST['rgp_values'])&&is_array($_POST['rgp_values'])?wp_unslash($_POST['rgp_values']):array();$values=array();$old=$id?rgp_cms_values($id):array();
+    foreach($schema as $key=>$field){
+        if(rgp_cms_is_filemeta($field)){$values[$key]=$old[$key]??'';if(isset($old[$key.'_for'])){$values[$key.'_for']=$old[$key.'_for'];}continue;}
+        if($field['type']==='repeater'){$values[$key]=rgp_cms_clean_repeater($input[$key]??array(),$field['columns']);continue;}
+        $values[$key]=rgp_cms_clean($input[$key]??'',$field['type']);
+    }
     $json=wp_json_encode($values,JSON_UNESCAPED_UNICODE);if(strlen($json)>2000000){wp_die('Слишком большой объём текста. Сократите содержимое.');}
     $data['post_content']=wp_slash($json);
     if(trim(wp_strip_all_tags(wp_unslash($data['post_title'])))===''){$data['post_status']='draft';}
@@ -97,9 +164,21 @@ add_filter('wp_insert_post_data',function($data,$postarr){
 add_action('save_post',function($id,$post){
     if(wp_is_post_revision($id)||wp_is_post_autosave($id)||!isset(rgp_cms_types()[$post->post_type])||!is_string($_POST['rgp_content_nonce']??null)||!wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['rgp_content_nonce'])),'rgp_cms_content')||!current_user_can('edit_post',$id)){return;}
     $schema=get_post_meta($id,'_rgp_schema',true);
-    if(!$schema){
-        $key=is_string($_POST['rgp_model']??null)?sanitize_key($_POST['rgp_model']):'';$model=rgp_cms_model($post->post_type,$key);
-        update_post_meta($id,'_rgp_schema',$model['schema']??array());update_post_meta($id,'_rgp_views',$model['views']??array());update_post_meta($id,'_rgp_fresh',1);
+    if(!$schema&&!rgp_native_key($id)){
+        $key=is_string($_POST['rgp_model']??null)?sanitize_key($_POST['rgp_model']):'';list($model,$native)=rgp_cms_new_model($post->post_type,$key);
+        if($native){
+            update_post_meta($id,'_rgp_native',$native);update_post_meta($id,'_rgp_schema',wp_slash($model['schema']));update_post_meta($id,'_rgp_views',array());
+            if($post->post_type==='rgp_season'){
+                // The newest season is shown first.
+                global $wpdb;$min=$wpdb->get_var($wpdb->prepare("SELECT MIN(menu_order) FROM {$wpdb->posts} WHERE post_type='rgp_season' AND ID<>%d AND post_status NOT IN ('trash','auto-draft')",$id));
+                $wpdb->update($wpdb->posts,array('menu_order'=>($min===null?0:(int)$min-10)),array('ID'=>$id));clean_post_cache($id);
+            }
+        }else{update_post_meta($id,'_rgp_schema',wp_slash($model['schema']??array()));update_post_meta($id,'_rgp_views',wp_slash($model['views']??array()));update_post_meta($id,'_rgp_fresh',1);}
+        if($post->post_type!=='rgp_season'&&(int)$post->menu_order===0){
+            // A new element is added at the end of its section; the order can be changed by dragging.
+            global $wpdb;$max=$wpdb->get_var($wpdb->prepare("SELECT MAX(menu_order) FROM {$wpdb->posts} WHERE post_type=%s AND ID<>%d AND post_status NOT IN ('trash','auto-draft')",$post->post_type,$id));
+            if($max!==null&&(int)$max>0){$wpdb->update($wpdb->posts,array('menu_order'=>(int)$max+10),array('ID'=>$id));clean_post_cache($id);}
+        }
     }
     $groups=array();foreach(is_array($_POST['rgp_groups']??null)?$_POST['rgp_groups']:array() as $group){if(is_string($group)&&isset(rgp_cms_groups()[$group])&&rgp_cms_groups()[$group]['type']===$post->post_type){$groups[]=sanitize_key($group);}}
     update_post_meta($id,'_rgp_groups',$groups);
@@ -118,6 +197,7 @@ function rgp_cms_pages_admin() {
     echo '</div>';
     if($target!==''){
         $groups=array_filter(rgp_cms_groups(),function($g)use($target){return (string)$g['target']===$target;});
+        foreach(array_keys($groups) as $gk){foreach(rgp_cms_records($gk) as $rp){if(strpos(implode('',(array)get_post_meta($rp->ID,'_rgp_views',true)),'[rgp_categor')!==false){echo '<div class="notice notice-info inline"><p>На этой странице есть список категорий (стилей). Он редактируется целиком: <a class="button" href="'.esc_url(admin_url('admin.php?page=rgp-categories')).'">Категории (стили)</a></p></div>';break 2;}}}
         foreach($groups as $key=>$group){
             echo '<h2>'.esc_html($group['label']).'</h2>';
             $type=$group['type'];$isblock=$type==='rgp_block';$types=rgp_cms_types();
@@ -128,7 +208,10 @@ function rgp_cms_pages_admin() {
                 if(!in_array($key,get_post_meta($p->ID,'_rgp_groups',true)?:array(),true)){continue;}
                 echo '<li data-id="'.$p->ID.'"><span class="dashicons dashicons-menu"></span><a href="'.esc_url(get_edit_post_link($p->ID)).'">'.esc_html($p->post_title!==''?$p->post_title:'(без названия)').'</a> <span>'.esc_html($p->post_status==='publish'?'Опубликовано':'Скрыто / черновик').'</span></li>';
             }
-            echo '</ul><p><a class="button" href="'.esc_url(admin_url('post-new.php?post_type='.$type.'&rgp_group='.$key)).'">'.($isblock?'Добавить блок из макета':'Добавить элемент').'</a> ';
+            echo '</ul><p>';
+            if($type==='rgp_season'){echo '<a class="button button-primary" href="'.esc_url(admin_url('post-new.php?post_type=rgp_season&rgp_group='.$key)).'">Добавить сезон</a> ';}
+            else{echo '<a class="button" href="'.esc_url(admin_url('post-new.php?post_type='.$type.'&rgp_group='.$key)).'">'.($isblock?'Добавить блок из макета':'Добавить элемент').'</a> ';}
+            if($isblock){echo '<a class="button" href="'.esc_url(admin_url('post-new.php?post_type=rgp_block&rgp_model=native-free&rgp_group='.$key)).'">Добавить свободный блок (обычный редактор)</a> ';}
             if(!$isblock){echo '<a class="button" href="'.esc_url(admin_url('edit.php?post_type='.$type.'&rgp_group='.$key)).'">Открыть список</a> ';}
             echo '<button class="button button-primary" data-rgp-save-order="'.esc_attr($key).'">Сохранить порядок</button></p><p role="status" data-rgp-status></p>';
         }
@@ -150,7 +233,7 @@ add_action('admin_post_rgp_duplicate',function(){
     if($source->post_type==='rgp_block'&&preg_match('/<form\b/i',implode('',get_post_meta($id,'_rgp_views',true)?:array()))){wp_die('Блок с формой нельзя дублировать: на странице должна оставаться одна форма.');}
     $new=wp_insert_post(wp_slash(array('post_type'=>$source->post_type,'post_status'=>'draft','post_title'=>$source->post_title.' — копия','post_content'=>$source->post_content,'menu_order'=>$source->menu_order+1)),true);
     if(is_wp_error($new)){wp_die(esc_html($new->get_error_message()));}
-    foreach(array('_rgp_schema','_rgp_views','_rgp_groups') as $key){update_post_meta($new,$key,get_post_meta($id,$key,true));}update_post_meta($new,'_rgp_fresh',1);
+    foreach(array('_rgp_schema','_rgp_views','_rgp_groups','_rgp_native') as $key){$v=get_post_meta($id,$key,true);if($v!==''){update_post_meta($new,$key,wp_slash($v));}}update_post_meta($new,'_rgp_fresh',1);
     wp_safe_redirect(get_edit_post_link($new,'raw'));exit;
 });
 foreach(rgp_cms_types() as $type=>$label){
