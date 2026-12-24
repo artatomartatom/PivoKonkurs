@@ -147,6 +147,14 @@
     catText.addEventListener('input', function () { catGroups = catParse(catText.value); catRender(); });
     catEditor.querySelector('[data-rgp-cat-add-group]').onclick = function () { catGroups.push({ title: '', items: [''] }); catSync(); var inputs = catBox.querySelectorAll('.rgp-cat-group__head input'); inputs[inputs.length - 1].focus(); };
   }
+  // Link fields: choosing a page fills the address (an anchor already typed is kept).
+  document.querySelectorAll('[data-rgp-page-link]').forEach(function (select) {
+    select.addEventListener('change', function () {
+      if (!select.value) return;
+      var input = select.parentNode.querySelector('input'); var hash = (input.value.match(/#.*$/) || [''])[0];
+      input.value = select.value + hash; input.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  });
   var selector = document.querySelector('[data-rgp-model]');
   if (selector) selector.onchange = function () {
     var url = new URL(window.location.href); url.searchParams.set('rgp_model', selector.value); window.location.assign(url.href);
@@ -206,4 +214,14 @@
     items.forEach(function (item) { if (!photos.some(function (p) { return p.id === item.id; })) photos.push({ id: item.id, full: item.url, thumb: item.sizes && item.sizes.thumbnail ? item.sizes.thumbnail.url : item.url }); }); renderPhotos();
   }, true); };
   document.querySelector('[data-rgp-save-photos]').onclick = function () { request('rgp_save_photos', { ids: JSON.stringify(photos.map(function (p) { return p.id; })) }).catch(function (e) { message(e.message); }); };
+})();
+/* Captcha settings: key rows only for providers that need keys (ALTCHA works without them). */
+(function () {
+  var select = document.getElementById('rgp-captcha-provider');
+  if (!select) return;
+  function sync() {
+    var needsKeys = select.value !== '' && select.value !== 'altcha';
+    document.querySelectorAll('.rgp-captcha-keys').forEach(function (row) { row.style.display = needsKeys ? '' : 'none'; });
+  }
+  select.addEventListener('change', sync); sync();
 })();

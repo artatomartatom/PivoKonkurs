@@ -40,6 +40,7 @@ try {
   ok(await page.locator('[data-lb-thumbs] button').count() === 68, 'homepage managed viewer');
   await page.keyboard.press('Escape');
   ok(await page.locator('.captcha').count() === 0, 'no fake captcha');
+  ok(await page.locator('#regForm altcha-widget').count() === 1 && await page.evaluate(() => !!customElements.get('altcha-widget')), 'ALTCHA in the contact form by default, without keys');
   ok(!await page.locator('input[name=privacy]').isChecked(), 'explicit consent');
   await page.locator('#regForm [name=name]').fill('Проверка WordPress');
   await page.locator('#regForm [name=phone]').fill('+7 (999) 123-45-67');
@@ -73,10 +74,16 @@ try {
   await page.locator('[data-submit-registration]').click();
   await page.waitForFunction(() => !document.querySelector('[data-registration-success]').hidden);
   const centered = await page.evaluate(() => { const box = document.querySelector('[data-registration-success]').getBoundingClientRect(); const eb = document.querySelector('[data-registration-success] .eyebrow'); const r = eb.getBoundingClientRect(); return { delta: Math.abs((r.left + r.right) / 2 - (box.left + box.right) / 2), text: eb.textContent.trim() }; });
+  ok(await page.locator('#entryForm altcha-widget').count() === 1 && await page.locator('#entryForm altcha-widget').evaluate(el => el.getState()) !== 'error', 'ALTCHA solved in the registration form');
   ok(centered.delta < 2 && centered.text === 'Заявка принята', 'registration success label centered and accurate');
   mail = await (await api.get('/rgp-tests.php?mode=capture')).json();
   ok(mail.to === 'mail@artatom.ru' && mail.message.includes('Тестовый лагер') && mail.message.includes('Стиль №: 53') && mail.attachments.length === 1 && !mail.attachments_exist[0], 'registration multipart submission and cleanup');
   // HTTP-level validation cannot be bypassed by disabling JavaScript.
+  const forged = await api.post('/wp-admin/admin-post.php',{form:{action:'rgp_submit',kind:'contact',rgp_nonce:(await (await api.get('/wp-admin/admin-ajax.php?action=rgp_form_token')).json()).data.nonce,name:'API',phone:'+79991234567',privacy:'1',altcha:'e30='}});
+  ok(forged.status()===422 && (await forged.json()).data.message.includes('не робот'),'server rejects forged ALTCHA payload');
+  const challenge = await (await api.get('/wp-admin/admin-ajax.php?action=rgp_altcha_challenge')).json();
+  ok(challenge.parameters && challenge.parameters.algorithm==='PBKDF2/SHA-256' && challenge.signature,'ALTCHA challenge served by the site itself');
+  await api.get('/rgp-tests.php?mode=nocaptcha'); // the following checks test the other server-side rules
   let nonce = (await (await api.get('/wp-admin/admin-ajax.php?action=rgp_form_token')).json()).data.nonce;
   await api.get('/rgp-tests.php?mode=success');
   let response = await api.post('/wp-admin/admin-post.php',{form:{action:'rgp_submit',kind:'contact',rgp_nonce:nonce,name:'API',phone:'+79991234567'}});
@@ -89,6 +96,7 @@ try {
   ok(response.status()===429, 'rate limiting');
   response = await api.post('/wp-admin/admin-ajax.php', { form: { action:'rgp_save_content', target:'header', html:'attacker', nonce } });
   ok(response.status()===400, 'anonymous editor write denied');
+  await api.get('/rgp-tests.php?mode=altcha'); await api.get('/rgp-tests.php?mode=success');
   await api.get('/rgp-tests.php?mode=login');
   await page.goto(base+'/wp-login.php');
   await page.locator('#user_login').fill('admin'); await page.locator('#user_pass').fill('rgp-test-local-only');
@@ -229,6 +237,19 @@ try {
   await page.goBack();await page.locator('[name=rgp_description]').fill(oldDescription);await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#publish').click()]);
   const redirect=await api.get('/about.html',{maxRedirects:0});
   ok(redirect.status()===301 && redirect.headers().location.endsWith('/about/'),'legacy .html redirects to canonical URL');
+  // Links: stored as site paths, picked from the page list; labels show texts instead of %%RGP_…%% references.
+  for (const title of ['Экспертное жюри','Организаторы конкурса']) {
+    await page.goto(base+'/wp-admin/edit.php?post_type=rgp_block&posts_per_page=100');
+    await Promise.all([page.waitForURL('**/post.php?post=*',{waitUntil:'load'}),page.locator('#the-list .row-title').filter({hasText:title}).first().click()]);
+    const info=await page.evaluate(()=>({tokens:/%%RGP_/.test(document.body.innerText),pickers:document.querySelectorAll('.rgp-url-field select[data-rgp-page-link]').length,html:[...document.querySelectorAll('.rgp-url-field input')].some(i=>/\.html(?:[#?]|$)/.test(i.value)),values:[...document.querySelectorAll('.rgp-url-field input')].map(i=>i.value)}));
+    ok(!info.tokens&&info.pickers>0&&!info.html,'link fields with page picker and readable labels: '+title);
+    if(title==='Экспертное жюри'){
+      ok(info.values.includes('/jury/'),'jury link stored as /jury/');
+      const field=page.locator('.rgp-url-field').first();
+      await field.locator('select').selectOption('/faq/');
+      ok(await field.locator('input').inputValue()==='/faq/','page picker fills the link');
+    }
+  }
   await page.goto(base+'/wp-admin/admin.php?page=rgp-gallery');
   ok(await page.locator('[data-rgp-photos] > div').count()===68,'admin gallery');
   const first=await page.locator('[data-rgp-photos] img').first().getAttribute('src');
@@ -350,6 +371,9 @@ try {
   await page.locator('#rgp-captcha-provider').selectOption('');
   await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#submit').click()]);
   ok(!(await (await api.get('/')).text()).includes('data-rgp-captcha'),'captcha switched off');
+  await page.locator('#rgp-captcha-provider').selectOption('altcha');
+  await Promise.all([page.waitForNavigation({waitUntil:'load'}),page.locator('#submit').click()]);
+  ok((await (await api.get('/')).text()).includes('<altcha-widget'),'ALTCHA selected again without keys');
   await api.get('/rgp-tests.php?mode=success');
   await api.get('/rgp-tests.php?mode=manager');
   const managerContext = await browser.newContext({ viewport: { width: 1440, height: 1000 } }); managerContext.setDefaultTimeout(90000); managerContext.setDefaultNavigationTimeout(90000);

@@ -77,7 +77,7 @@ function rgp_cms_fields_box($post) {
         $value=$data['values'][$key]??(!empty($data['new'])?rgp_cms_default_input($field):($field['default']??''));
         $id='rgp_field_'.(++$index);$name='rgp_values['.$key.']';$type=$field['type'];
         ob_start();
-        echo '<div class="rgp-field" data-field-type="'.esc_attr($type).'"><label class="rgp-field-label" for="'.$id.'">'.esc_html(preg_replace('/^(Текст|Заголовок) — /u','$1: ',$field['label'])).'</label>';
+        echo '<div class="rgp-field" data-field-type="'.esc_attr($type).'"><label class="rgp-field-label" for="'.$id.'">'.esc_html(rgp_cms_field_caption($field['label'],$data,$post)).'</label>';
         if(rgp_cms_is_filemeta($field)){
             $current=empty($data['new'])?rgp_cms_filemeta_value($data['schema'],$data['values'],$key):'Файл пока не выбран';
             echo '<p class="rgp-filemeta" id="'.$id.'"><strong data-rgp-filemeta>'.esc_html($current).'</strong><br><small>Определяется автоматически по выбранному файлу — вручную менять не нужно.</small></p>';
@@ -97,6 +97,8 @@ function rgp_cms_fields_box($post) {
             echo rgp_cms_media_input($id,$name,$type,(string)$value);
         }elseif($type==='text'&&($post->post_type==='rgp_faq'||mb_strlen((string)$value)>100||mb_strlen((string)($field['default']??''))>100||strpos((string)$value,"\n")!==false)){
             echo '<textarea class="large-text" rows="4" id="'.$id.'" name="'.esc_attr($name).'">'.esc_textarea($value).'</textarea>';
+        }elseif($type==='url'){
+            echo rgp_cms_url_input($id,$name,(string)$value);
         }else{echo '<input class="large-text" id="'.$id.'" name="'.esc_attr($name).'" value="'.esc_attr($value).'">';}
         echo '</div>';
         $html=ob_get_clean();
@@ -106,6 +108,32 @@ function rgp_cms_fields_box($post) {
     if($tech!==''){echo '<details class="rgp-tech"><summary>Служебные подписи, иконки и подсказки для экранного диктора — менять обычно не нужно</summary><div class="rgp-fields">'.$tech.'</div></details>';}
     $related=array();foreach($data['views']??array() as $view){preg_match_all('/\[rgp_collection group="([^"]+)"\]/',$view,$m);$related=array_merge($related,$m[1]);}
     if($related){echo '<h3>Связанные разделы</h3><ul>';foreach(array_unique($related) as $g){$info=rgp_cms_groups()[$g]??null;if($info){echo '<li><a href="'.esc_url(admin_url('edit.php?post_type='.$info['type'].'&rgp_group='.$g)).'">'.esc_html($info['label']).'</a></li>';}}echo '</ul>';}
+}
+/** Readable field caption: placeholders of other fields in imported labels are replaced by their current text. */
+function rgp_cms_field_caption($label,$data,$post) {
+    // Referenced texts may themselves contain references: resolve them (a few levels deep), then drop leftovers.
+    $raw=function($key)use($data,$post){$v=$key==='title'?$post->post_title:($data['values'][$key]??($data['schema'][$key]['default']??''));return is_scalar($v)?(string)$v:'';};
+    $expand=function($text,$depth)use(&$expand,$raw){return preg_replace_callback('/%%RGP_(\w+)%%/',function($m)use($expand,$raw,$depth){return $depth>3?'':$expand($raw($m[1]),$depth+1);},$text);};
+    $label=preg_replace_callback('/%%RGP_(\w+)%%/',function($m)use($expand,$raw){
+        $v=trim(preg_replace('/\s+/u',' ',wp_strip_all_tags($expand($raw($m[1]),1))));
+        return $v===''?'…':'«'.(mb_strlen($v)>60?mb_substr($v,0,60).'…':$v).'»';
+    },(string)$label);
+    $label=preg_replace('/\s*%%RGP_\w*%?$/u',' …',$label); // a reference cut off by the stored label length
+    return preg_replace(array('/^(Текст|Заголовок) — /u','/^Ссылка — /u'),array('$1: ','Ссылка кнопки / ссылки '),$label);
+}
+/** Link field: a page of this site from the list, an anchor, or any address. */
+function rgp_cms_url_input($id,$name,$value) {
+    $value=rgp_cms_page_path($value);
+    $pages=array();
+    foreach(get_posts(array('post_type'=>'page','post_status'=>'publish','posts_per_page'=>-1,'orderby'=>'menu_order title','order'=>'ASC')) as $p){
+        $path=rgp_cms_page_path(get_permalink($p));$pages[$path]=get_post_meta($p->ID,'_rgp_managed',true)?rgp_cms_page_label($p):$p->post_title;
+    }
+    $current=preg_replace('~[?#].*$~','',$value);
+    $html='<div class="rgp-url-field"><select data-rgp-page-link aria-label="Страница сайта"><option value="">Страница сайта…</option>';
+    foreach($pages as $path=>$label){$html.='<option value="'.esc_attr($path).'" '.selected($current,$path,false).'>'.esc_html($label.' — '.$path).'</option>';}
+    $html.='</select> <input class="large-text" id="'.esc_attr($id).'" name="'.esc_attr($name).'" value="'.esc_attr($value).'" placeholder="/jury/ или https://…"></div>';
+    $html.='<p class="description">Выберите страницу сайта из списка или впишите адрес: <code>/jury/</code> — страница этого сайта, <code>/jury/#experts</code> — раздел страницы, <code>#contacts</code> — раздел текущей страницы, <code>https://…</code> — другой сайт, <code>tel:</code> / <code>mailto:</code> — телефон и почта.</p>';
+    return $html;
 }
 function rgp_cms_media_input($id,$name,$type,$value,$attrs='') {
     $html='<div class="rgp-media-field"><input type="text" class="large-text" id="'.esc_attr($id).'" name="'.esc_attr($name).'" value="'.esc_attr($value).'" data-rgp-media-value'.($type==='file'?' data-rgp-file':'').$attrs.'><p><button type="button" class="button" data-rgp-media="'.esc_attr(in_array($type,array('image','background'),true)?'image':($type==='video'?'video':'')).'">Выбрать из медиатеки</button> <button type="button" class="button" data-rgp-media-clear>Убрать</button></p>';

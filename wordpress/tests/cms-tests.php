@@ -86,12 +86,27 @@ try{
     update_post_meta($free,'_rgp_native','free');update_post_meta($free,'_rgp_groups',array($hg));
     $h=rgp_render($home->post_content);rgp_check($hg&&strpos($h,'class="section rgp-free-block"')!==false&&strpos($h,'SHORTCODE-OK')!==false&&strpos($h,'<p>Абзац один</p>')!==false,'free block: editor content and shortcodes');
     wp_delete_post($free,true);
+    // v3: page links are stored as site paths, not as files of the static prototype.
+    rgp_check(rgp_cms_page_path('jury.html#experts')==='/jury/#experts'&&rgp_cms_page_path('index.html')==='/'&&rgp_cms_page_path(home_url('/about/'))==='/about/'&&rgp_cms_page_path('https://example.org/jury.html')==='https://example.org/jury.html'&&rgp_cms_clean('faq.html','url')==='/faq/','page link normalisation');
+    $html_links=0;$url_fields=0;foreach(get_posts(array('post_type'=>array_keys(rgp_cms_types()),'post_status'=>'any','posts_per_page'=>-1)) as $p){$sc=rgp_cms_schema($p->ID);$vals=rgp_cms_values($p->ID);foreach($sc as $k=>$f){if(($f['type']??'')==='url'){$url_fields++;if(preg_match('~\.html(?:[#?]|$)~',(string)($vals[$k]??''))){$html_links++;}}}}
+    rgp_check($url_fields>0&&$html_links===0&&(int)get_option('rgp_links_version')===1,'no stored links to .html files ('.$url_fields.' link fields)');
     // v3: captcha and extension hooks.
     update_option('rgp_captcha',array('provider'=>'yandex','site_key'=>'site-test','secret'=>'secret-test'),false);
     add_action('rgp_form_fields',function($kind){echo '<span class="hooked-'.esc_attr($kind).'"></span>';});
     $h=rgp_render($home->post_content);rgp_check(substr_count($h,'data-rgp-captcha')>=1&&strpos($h,'hooked-contact')!==false,'captcha and hooked fields in forms');
     rgp_check(is_wp_error(rgp_captcha_verify(array())),'captcha token required');
     rgp_check(rgp_front_config()['captcha']['provider']==='yandex','captcha front configuration');
-    delete_option('rgp_captcha');rgp_check(rgp_captcha_verify(array())===true&&strpos(rgp_render($home->post_content),'data-rgp-captcha')===false,'captcha off by default');
+    delete_option('rgp_captcha');$h=rgp_render($home->post_content);rgp_check(rgp_captcha_active()['id']==='altcha'&&substr_count($h,'<altcha-widget')===1&&is_wp_error(rgp_captcha_verify(array())),'ALTCHA on by default, no keys');
+    rgp_check(strpos(rgp_render(get_page_by_path('registration')->post_content),'<altcha-widget')!==false,'ALTCHA in the registration form');
+    $alt=rgp_altcha();$pb=new \AltchaOrg\Altcha\Algorithm\Pbkdf2();$ch=\AltchaOrg\Altcha\Challenge::fromArray(rgp_altcha_challenge());
+    $sol=$alt->solveChallenge(new \AltchaOrg\Altcha\SolveChallengeOptions(algorithm:$pb,challenge:$ch));
+    $payload=base64_encode(wp_json_encode(array('challenge'=>$ch->toArray(),'solution'=>array('counter'=>$sol->counter,'derivedKey'=>$sol->derivedKey))));
+    rgp_check($sol&&rgp_captcha_verify(array('altcha'=>$payload))===true,'ALTCHA solution accepted');
+    rgp_check(is_wp_error(rgp_captcha_verify(array('altcha'=>$payload))),'ALTCHA solution cannot be reused');
+    $ch2=rgp_altcha_challenge();$sol2=$alt->solveChallenge(new \AltchaOrg\Altcha\SolveChallengeOptions(algorithm:$pb,challenge:\AltchaOrg\Altcha\Challenge::fromArray($ch2)));$ch2['parameters']['cost']=1;
+    $forged=base64_encode(wp_json_encode(array('challenge'=>$ch2,'solution'=>array('counter'=>$sol2->counter,'derivedKey'=>$sol2->derivedKey))));
+    rgp_check(is_wp_error(rgp_captcha_verify(array('altcha'=>$forged))),'ALTCHA tampered challenge rejected');
+    update_option('rgp_captcha',array('provider'=>''),false);rgp_check(rgp_captcha_verify(array())===true&&strpos(rgp_render($home->post_content),'data-rgp-captcha')===false,'captcha can be switched off');
+    delete_option('rgp_captcha');
     echo wp_json_encode(array('success'=>true,'checks'=>$checks));
 }catch(Throwable $e){http_response_code(500);echo wp_json_encode(array('success'=>false,'failed'=>$e->getMessage(),'checks'=>$checks));}

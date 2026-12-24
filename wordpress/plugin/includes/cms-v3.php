@@ -377,7 +377,30 @@ function rgp_cms_upgrade_v3() {
     }
     update_option('rgp_cms_groups', $groups, false);
     update_option('rgp_cms_version', 3, false);
+    rgp_links_upgrade();
 }
 add_action('admin_init', function () {
     if ((int) get_option('rgp_cms_version') === 2 && current_user_can('edit_pages')) { rgp_cms_upgrade_v3(); }
+    if ((int) get_option('rgp_cms_version') >= 3 && (int) get_option('rgp_links_version') < 1 && current_user_can('edit_pages')) { rgp_links_upgrade(); }
 }, 5);
+/** Stored «jury.html» and own-domain absolute page links become site paths («/jury/»). Other values are untouched. */
+function rgp_links_upgrade() {
+    foreach (get_posts(array('post_type' => array_keys(rgp_cms_types()), 'post_status' => 'any', 'posts_per_page' => -1)) as $p) {
+        $schema = rgp_cms_schema($p->ID); $values = rgp_cms_values($p->ID); $changed = false;
+        foreach ($schema as $key => $field) {
+            if (($field['type'] ?? '') !== 'url') { continue; }
+            foreach (array('values', 'default') as $where) {
+                $current = $where === 'values' ? ($values[$key] ?? null) : ($field['default'] ?? null);
+                if (!is_string($current)) { continue; }
+                $new = rgp_cms_page_path($current); if ($new === $current) { continue; }
+                if ($where === 'values') { $values[$key] = $new; } else { $schema[$key]['default'] = $new; }
+                $changed = true;
+            }
+        }
+        if ($changed) {
+            if (!rgp_native_key($p->ID)) { update_post_meta($p->ID, '_rgp_schema', wp_slash($schema)); }
+            wp_update_post(wp_slash(array('ID' => $p->ID, 'post_content' => wp_json_encode($values, JSON_UNESCAPED_UNICODE))));
+        }
+    }
+    update_option('rgp_links_version', 1, false);
+}

@@ -8,6 +8,7 @@ if (isset($_GET['mode'])) {
     if ($mode === 'fail' || $mode === 'success') { update_option('rgp_test_mail_fail', $mode === 'fail' ? 1 : 0); }
     if ($mode === 'clearleads') { foreach (get_posts(array('post_type'=>'rgp_lead','post_status'=>'any','posts_per_page'=>-1,'fields'=>'ids')) as $id) { wp_delete_post($id, true); } update_option('rgp_leads_store', 1); }
     if ($mode === 'nostore' || $mode === 'store') { update_option('rgp_leads_store', $mode === 'store' ? 1 : 0); }
+    if ($mode === 'nocaptcha' || $mode === 'altcha') { update_option('rgp_captcha', array('provider' => $mode === 'altcha' ? 'altcha' : ''), false); }
     if ($mode === 'login') { wp_set_password('rgp-test-local-only', 1); }
     if ($mode === 'manager') {
         $u = get_user_by('login', 'manager');

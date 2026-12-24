@@ -135,6 +135,8 @@
   function validateForm() {
     var invalid = [];
     form.querySelectorAll('input, select, textarea').forEach(function (field) {
+      // Поля капчи проверяет сама капча (и сервер), а не эта форма.
+      if (field.closest('[data-rgp-captcha]')) return;
       var message = validationMessage(field);
       setFieldError(field, message);
       if (message) invalid.push({ field: field, message: message });
@@ -160,7 +162,7 @@
     return invalid;
   }
   function onEdit(event) {
-    if (attempted && event.target.matches('input, select, textarea')) validateForm();
+    if (attempted && event.target.matches('input, select, textarea') && !event.target.closest('[data-rgp-captcha]')) validateForm();
   }
   form.addEventListener('input', onEdit);
   form.addEventListener('change', onEdit);
