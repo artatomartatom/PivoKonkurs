@@ -35,14 +35,27 @@ function rgp_ui_render($html) {
  * Text fields holding an interface caption become references to the site-wide caption;
  * a link that repeats the file of the same record follows that file. Returns null when nothing changes.
  */
-function rgp_ui_convert($schema, $views, $values) {
+function rgp_ui_convert($schema, $views, $values, $type = '') {
     if (!is_array($schema) || !is_array($views)) { return null; }
+    // A document has one file: extra file fields of imported layouts (the same PDF linked twice) follow «Файл документа».
+    if ($type === 'rgp_document' && isset($schema['document_file'])) {
+        foreach ($schema as $key => $f) {
+            if ($key === 'document_file' || ($f['type'] ?? '') !== 'file') { continue; }
+            $extra = trim((string) ($values[$key] ?? ($f['default'] ?? '')));
+            if (trim((string) ($values['document_file'] ?? '')) === '' && $extra !== '') { $values['document_file'] = $extra; }
+            $values[$key] = $values['document_file'] ?? ($schema['document_file']['default'] ?? '');
+        }
+    }
     $known = array(); foreach (rgp_ui_defaults() as $k => $d) { $known[$d['text']] = $k; }
     $removed = array(); $media = array(); $follow = array();
+    if (isset($schema['document_file'])) { $d = trim((string) ($values['document_file'] ?? ($schema['document_file']['default'] ?? ''))); if ($d !== '') { $media[$d] = 'document_file'; } }
     foreach ($schema as $key => $f) {
         $v = $values[$key] ?? ($f['default'] ?? ''); if (!is_string($v)) { continue; }
         if (($f['type'] ?? '') === 'text' && isset($known[trim($v)])) { $removed[$key] = $known[trim($v)]; }
-        if (in_array($f['type'] ?? '', array('video', 'file'), true) && trim($v) !== '') { $media[trim($v)] = $key; }
+        if (in_array($f['type'] ?? '', array('video', 'file'), true) && trim($v) !== '') {
+            // The same file in two fields: the second one follows the first, so changing the file once changes every link.
+            if (isset($media[trim($v)]) && $media[trim($v)] !== $key) { $follow[$key] = $media[trim($v)]; } else { $media[trim($v)] = $key; }
+        }
     }
     foreach ($schema as $key => $f) {
         $v = $values[$key] ?? ($f['default'] ?? '');
@@ -163,7 +176,7 @@ function rgp_shared_link() {
 function rgp_shared_upgrade() {
     foreach (get_posts(array('post_type' => array_keys(rgp_cms_types()), 'post_status' => 'any', 'posts_per_page' => -1)) as $p) {
         if (rgp_native_key($p->ID)) { continue; }
-        $r = rgp_ui_convert(get_post_meta($p->ID, '_rgp_schema', true), get_post_meta($p->ID, '_rgp_views', true), rgp_cms_values($p->ID));
+        $r = rgp_ui_convert(get_post_meta($p->ID, '_rgp_schema', true), get_post_meta($p->ID, '_rgp_views', true), rgp_cms_values($p->ID), $p->post_type);
         if (!$r) { continue; }
         update_post_meta($p->ID, '_rgp_schema', wp_slash($r[0])); update_post_meta($p->ID, '_rgp_views', wp_slash($r[1]));
         wp_update_post(wp_slash(array('ID' => $p->ID, 'post_content' => wp_json_encode($r[2], JSON_UNESCAPED_UNICODE))));
@@ -172,7 +185,7 @@ function rgp_shared_upgrade() {
     if (is_array($models)) {
         foreach ($models as $type => $list) {
             foreach ((array) $list as $k => $m) {
-                $r = rgp_ui_convert($m['schema'] ?? array(), $m['views'] ?? array(), array());
+                $r = rgp_ui_convert($m['schema'] ?? array(), $m['views'] ?? array(), array(), $type);
                 if ($r) { $models[$type][$k]['schema'] = $r[0]; $models[$type][$k]['views'] = $r[1]; }
             }
         }

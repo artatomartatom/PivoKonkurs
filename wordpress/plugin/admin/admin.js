@@ -225,3 +225,39 @@
   }
   select.addEventListener('change', sync); sync();
 })();
+/* Jury biography: sections (heading, dated rows, text) are added, removed and reordered freely. */
+(function ($) {
+  var uid = Date.now();
+  function next() { uid += 1; return 'n' + uid; }
+  function fromTemplate(tpl, map) {
+    var html = tpl.innerHTML; Object.keys(map).forEach(function (k) { html = html.split(k).join(map[k]); });
+    var box = document.createElement('div'); box.innerHTML = html.trim(); return box.firstElementChild;
+  }
+  function sortable(el, handle) { if ($ && $.fn.sortable) { $(el).sortable({ handle: handle, axis: 'y' }); } }
+  document.querySelectorAll('[data-rgp-bio]').forEach(function (bio) {
+    var sections = bio.querySelector('[data-rgp-bio-sections]');
+    sortable(sections, '.rgp-bio-head > .dashicons-menu');
+    sections.querySelectorAll('[data-rgp-bio-rows]').forEach(function (rows) { sortable(rows, '.dashicons-menu'); });
+    bio.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t.closest('[data-rgp-bio-add]')) {
+        var s = fromTemplate(bio.querySelector('[data-rgp-bio-template]'), { '__S__': next() });
+        sections.appendChild(s); sortable(s.querySelector('[data-rgp-bio-rows]'), '.dashicons-menu');
+        s.querySelector('input').focus();
+      } else if (t.closest('[data-rgp-bio-remove]')) {
+        var sec = t.closest('[data-rgp-bio-section]');
+        var heading = sec.querySelector('input').value;
+        if (window.confirm('Удалить раздел' + (heading ? ' «' + heading + '»' : '') + '? Изменение вступит в силу после «Обновить».')) { sec.remove(); }
+      } else if (t.closest('[data-rgp-bio-add-row]')) {
+        var rows = t.closest('[data-rgp-bio-section]').querySelector('[data-rgp-bio-rows]');
+        var name = rows.getAttribute('data-name');
+        var tpl = bio.querySelector('[data-rgp-bio-row-template]');
+        var row = fromTemplate(tpl, { '__R__': next() });
+        row.querySelectorAll('[name]').forEach(function (f) { f.name = f.name.replace(/^.*?\[rows\]/, name + '[rows]'); });
+        rows.appendChild(row); row.querySelector('input').focus();
+      } else if (t.closest('[data-rgp-bio-remove-row]')) {
+        t.closest('[data-rgp-bio-row]').remove();
+      }
+    });
+  });
+})(window.jQuery);

@@ -36,7 +36,7 @@ function rgp_cms_is_technical($field) {
 }
 function rgp_cms_default_input($field) {
     $value=$field['default']??'';
-    if($field['type']==='timeline'){return array();}
+    if($field['type']==='timeline'||$field['type']==='jury_bio'){return array();}
     if(in_array($field['type'],array('attribute'),true)){return $value;}
     if(in_array($field['type'],array('image','background'),true)&&strpos((string)$value,'/icons/')!==false){return $value;}
     if(is_string($value)&&preg_match('/^(Открыть|Скачать|К началу|Перейти|Назад|PDF|Сезон|Фото|Далее|Закрыть|↑|↓|↗)/u',trim($value))){return $value;}
@@ -79,7 +79,7 @@ function rgp_cms_fields_box($post) {
         $value=$data['values'][$key]??(!empty($data['new'])?rgp_cms_default_input($field):($field['default']??''));
         $id='rgp_field_'.(++$index);$name='rgp_values['.$key.']';$type=$field['type'];
         ob_start();
-        echo '<div class="rgp-field" data-field-type="'.esc_attr($type).'"><label class="rgp-field-label" for="'.$id.'">'.esc_html(rgp_cms_field_caption($field['label'],$data,$post)).'</label>';
+        echo '<div class="rgp-field" data-field-type="'.esc_attr($type).'"><label class="rgp-field-label" for="'.$id.'">'.esc_html(rgp_cms_is_filemeta($field)?'Формат и размер файла':rgp_cms_field_caption($field['label'],$data,$post)).'</label>';
         if(rgp_cms_is_filemeta($field)){
             $current=empty($data['new'])?rgp_cms_filemeta_value($data['schema'],$data['values'],$key):'Файл пока не выбран';
             echo '<p class="rgp-filemeta" id="'.$id.'"><strong data-rgp-filemeta>'.esc_html($current).'</strong><br><small>Определяется автоматически по выбранному файлу — вручную менять не нужно.</small></p>';
@@ -89,6 +89,8 @@ function rgp_cms_fields_box($post) {
             echo rgp_cms_repeater($name,$field,(array)$value);
         }elseif($type==='content'){
             wp_editor((string)$value,str_replace('-','_',$id),array('textarea_name'=>$name,'textarea_rows'=>16,'media_buttons'=>true,'quicktags'=>true));
+        }elseif($type==='jury_bio'){
+            echo rgp_bio_input($name,(array)$value);
         }elseif($type==='timeline'){
             echo '<div class="rgp-timeline" data-name="'.esc_attr($name).'"><div class="rgp-timeline-rows">';
             foreach((array)$value as $i=>$row){echo rgp_cms_timeline_row($name,$i,$row);}

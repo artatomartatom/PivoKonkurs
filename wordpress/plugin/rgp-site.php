@@ -2,7 +2,7 @@
 /**
  * Plugin Name: RGP Site — контент и заявки
  * Description: Импорт сайта, структурированное управление контентом, медиагалерея, заявки в админке и отправка писем.
- * Version: 3.2.0
+ * Version: 3.3.0
  * Requires at least: 6.6
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
@@ -19,6 +19,7 @@ require_once __DIR__ . '/includes/cms-site.php';
 require_once __DIR__ . '/includes/cms-migrate.php';
 require_once __DIR__ . '/includes/cms-v3.php';
 require_once __DIR__ . '/includes/cms-shared.php';
+require_once __DIR__ . '/includes/cms-jury.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/cms-admin.php';
 register_activation_hook(__FILE__, function () {

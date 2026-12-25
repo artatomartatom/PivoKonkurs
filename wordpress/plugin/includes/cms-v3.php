@@ -89,7 +89,7 @@ function rgp_render_free_block($post, $v) {
 
 /** Local path of a site file given as stored value (assets/…, uploads URL, theme URL or site URL). */
 function rgp_file_local_path($value) {
-    $value = trim((string) $value); if ($value === '') { return ''; }
+    $value = rgp_local_url(trim((string) $value)); if ($value === '') { return ''; }
     $url = preg_match('~^assets/~', $value) ? rgp_assets_url($value) : $value;
     if (preg_match('~^assets/~', $value) && is_file(get_template_directory() . '/' . $value)) { return get_template_directory() . '/' . $value; }
     $strip = function ($u) { return preg_replace('~^https?:~i', '', (string) $u); };
@@ -379,6 +379,7 @@ function rgp_cms_upgrade_v3() {
     update_option('rgp_cms_version', 3, false);
     rgp_links_upgrade();
     rgp_shared_upgrade();
+    rgp_v33_upgrade();
 }
 add_action('admin_init', function () {
     if ((int) get_option('rgp_cms_version') === 2 && current_user_can('edit_pages')) { rgp_cms_upgrade_v3(); }

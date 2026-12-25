@@ -116,6 +116,27 @@ try{
     rgp_check(!get_post_meta($copies[0]->ID,'_rgp_shared_from',true)&&(int)get_post_meta($copies[1]->ID,'_rgp_shared_from',true)===$copies[0]->ID&&strpos(wp_strip_all_tags(rgp_cms_view($copies[1]->ID)),mb_substr(wp_strip_all_tags($old),0,25))!==false,'removing the source block keeps the copies');
     add_filter('wp_untrash_post_status','wp_untrash_post_set_previous_status',10,3);wp_untrash_post($cookie->ID);rgp_shared_link();
     rgp_check(get_post_status($cookie->ID)==='publish'&&count(rgp_shared_copies($cookie->ID))===count($copies)&&!rgp_shared_copies($copies[0]->ID),'restored block linked again');
+    // v3.3: jury biography sections; one file per document; files of the old domain.
+    $bios=0;$old_fields=0;foreach(get_posts(array('post_type'=>'rgp_jury','posts_per_page'=>-1)) as $p){$sc=rgp_cms_schema($p->ID);if(($sc['bio']['type']??'')==='jury_bio'&&!empty(rgp_cms_values($p->ID)['bio']['sections'])){$bios++;}foreach($sc as $f){if(($f['type']??'')==='timeline'){$old_fields++;}}}
+    rgp_check($bios===5&&$old_fields===0&&(int)get_option('rgp_v33_version')===1,'5 jury biographies as sections');
+    $jury_html=rgp_render(get_page_by_path('jury')->post_content);
+    rgp_check(substr_count($jury_html,'class="expert-block"')>=15&&substr_count($jury_html,'<dl class="expert-timeline">')>=6&&strpos($jury_html,'%%RGP_')===false,'jury page renders all sections');
+    $jp=get_posts(array('post_type'=>'rgp_jury','posts_per_page'=>1,'orderby'=>'menu_order','order'=>'ASC'))[0];$jv=rgp_cms_values($jp->ID);$jold=$jv['bio'];
+    $jv['bio']=rgp_cms_clean(array('intro'=>'','sections'=>array('a'=>array('heading'=>'Раздел из теста','rows'=>array(array('date'=>'2030','text'=>'Событие'))),'b'=>array('heading'=>'','text'=>'','rows'=>array()))),'jury_bio');
+    wp_update_post(wp_slash(array('ID'=>$jp->ID,'post_content'=>wp_json_encode($jv,JSON_UNESCAPED_UNICODE))));
+    $jury_html=rgp_render(get_page_by_path('jury')->post_content);
+    rgp_check(count($jv['bio']['sections'])===1&&strpos($jury_html,'<h3>Раздел из теста</h3><dl class="expert-timeline"><div><dt>2030</dt>')!==false,'biography with a different number of sections');
+    $jv['bio']=$jold;wp_update_post(wp_slash(array('ID'=>$jp->ID,'post_content'=>wp_json_encode($jv,JSON_UNESCAPED_UNICODE))));
+    $multi=0;foreach(get_posts(array('post_type'=>'rgp_document','post_status'=>'any','posts_per_page'=>-1)) as $p){$n=0;foreach(rgp_cms_schema($p->ID) as $f){if(($f['type']??'')==='file'){$n++;}}if($n>1){$multi++;}}
+    rgp_check($multi===0,'documents have one file field');
+    $doc=null;foreach(get_posts(array('post_type'=>'rgp_document','posts_per_page'=>-1)) as $p){if(strpos($p->post_title,'Протокол Координационного совета')===0){$doc=$p;}}
+    $dv=rgp_cms_values($doc->ID);$dold=$dv['document_file'];$dv['document_file']='assets/docs/test-new-protocol.pdf';wp_update_post(wp_slash(array('ID'=>$doc->ID,'post_content'=>wp_json_encode($dv,JSON_UNESCAPED_UNICODE))));
+    $where=0;foreach(array('home','registration','awards','faq') as $slug){$h=rgp_render(get_page_by_path($slug)->post_content);if(strpos($h,'test-new-protocol.pdf')!==false&&strpos($h,basename($dold))===false){$where++;}}
+    rgp_check($where===4,'changing the document file changes it on all 4 pages');
+    $dv['document_file']=$dold;wp_update_post(wp_slash(array('ID'=>$doc->ID,'post_content'=>wp_json_encode($dv,JSON_UNESCAPED_UNICODE))));
+    $att=get_posts(array('post_type'=>'attachment','posts_per_page'=>1,'post_status'=>'inherit'))[0];$rel=get_post_meta($att->ID,'_wp_attached_file',true);$up=wp_upload_dir(null,false);
+    rgp_check(rgp_local_url('https://pivo-kon.test.artatom.ru/wp-content/uploads/'.$rel)===trailingslashit($up['baseurl']).$rel&&rgp_local_url('https://pivo-kon.test.artatom.ru/wp-content/uploads/2020/01/missing.pdf')==='https://pivo-kon.test.artatom.ru/wp-content/uploads/2020/01/missing.pdf'&&rgp_local_url('https://example.org/wp-content/uploads/'.$rel)==='https://example.org/wp-content/uploads/'.$rel,'old-domain file links point to this site when the file is here');
+    rgp_check(strpos(rgp_cms_links('<a href="https://pivo-kon.test.artatom.ru/wp-content/uploads/'.$rel.'">x</a>'),trailingslashit($up['baseurl']).$rel)!==false,'old-domain links rewritten on pages');
     // v3: captcha and extension hooks.
     update_option('rgp_captcha',array('provider'=>'yandex','site_key'=>'site-test','secret'=>'secret-test'),false);
     add_action('rgp_form_fields',function($kind){echo '<span class="hooked-'.esc_attr($kind).'"></span>';});

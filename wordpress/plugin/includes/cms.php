@@ -53,6 +53,7 @@ function rgp_cms_clean($value, $type) {
         }
         return $rows;
     }
+    if ($type==='jury_bio') { return rgp_bio_clean($value); }
     if ($type==='checkbox') { return empty($value)?'':'1'; }
     if ($type==='filemeta') { return is_scalar($value)?sanitize_text_field((string)$value):''; }
     if (!is_scalar($value)) { return ''; }
@@ -83,6 +84,7 @@ function rgp_cms_format($value, $type) {
     if ($type==='timeline') {
         $html=''; foreach ((array)$value as $row) { if(is_array($row)) { $html.='<div><dt>'.esc_html($row['date']??'').'</dt><dd>'.nl2br(esc_html($row['text']??'')).'</dd></div>'; } } return $html;
     }
+    if ($type==='jury_bio') { return rgp_bio_render($value); }
     if ($type==='rich' || $type==='inline') { return rgp_cms_clean($value,$type); }
     if ($type==='background') { return esc_attr(str_replace(array('"',"'",'(',')','\\'),array('%22','%27','%28','%29','%5C'),(string)$value)); }
     if (in_array($type,array('url','image','file','video'),true)) { return preg_match('~^(assets/|(?:index|about|jury|registration|winners|awards|gallery|faq|legal|policy)\.html)~',(string)$value) ? esc_attr((string)$value) : esc_url((string)$value); }
@@ -154,6 +156,7 @@ function rgp_cms_page_path($value) {
 }
 function rgp_cms_links($html) {
     // Relative page links work from any WordPress installation directory. External URLs are untouched.
+    $html=rgp_local_urls_in($html); // files of this site still linked with the old (test) domain
     return preg_replace_callback('~(\b(?:href|action)=["\'])(?:\./)?(index|about|jury|registration|winners|awards|gallery|faq|legal|policy)\.html((?:[?#][^"\']*)?)(["\'])~i',function($m){
         return $m[1].esc_url(home_url($m[2]==='index'?'/':'/'.$m[2].'/').html_entity_decode($m[3],ENT_QUOTES,'UTF-8')).$m[4];
     },$html);
